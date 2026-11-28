@@ -1,0 +1,3541 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#E05A2B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PACELAB KALCER" />
+  <title>PACELAB // KALCER RUN — PWA Analisis Lari &amp; Kesiapan Event</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Space Grotesk, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'Plus Jakarta Sans', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            alabaster: '#FAF8F5',
+            charcoal: '#1C1917',
+            warmborder: '#E7E3DC',
+            mutedslate: '#6B665F',
+            terracotta: {
+              DEFAULT: '#E05A2B',
+              light: '#F07143',
+              dark: '#C2461B',
+            },
+            sage: '#2D6A4F',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .font-display-kalcer {
+      font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.025em;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type='range'].kalcer-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type='range'].kalcer-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #E05A2B;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(224, 90, 43, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type='range'].kalcer-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+    input[type='range'].kalcer-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #E05A2B;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(224, 90, 43, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+  </style>
+</head>
+
+<body class="bg-[#FAF8F5] text-[#1C1917] dark:bg-[#141210] dark:text-[#FAF8F5] min-h-screen transition-colors duration-200 pb-24 sm:pb-12">
+  <!-- Toast Notifikasi Non-Blocking -->
+  <div
+    id="toastBanner"
+    class="fixed top-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] sm:w-auto hidden transition-all duration-200"
+    role="status"
+    aria-live="polite"
+  >
+    <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center gap-2.5 bg-[#1C1917] text-white border-stone-700">
+      <span id="toastIcon">✓</span>
+      <span id="toastText">Perubahan tersimpan.</span>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Reset Data Akun Aktif -->
+  <div
+    id="resetConfirmModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="resetModalTitle"
+  >
+    <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Konfirmasi Reset Sesi</span>
+        <h3 id="resetModalTitle" class="text-lg font-bold text-[#1C1917] dark:text-white">
+          Kembalikan Sesi ke Setelan Awal?
+        </h3>
+        <p class="text-xs sm:text-sm text-[#6B665F] dark:text-stone-400 leading-relaxed">
+          Sesi latihan pada akun aktif akan dikembalikan ke data awal bawaan akun. Profil akun (nama, berat badan, profil kaki) tetap dipertahankan. Ekspor JSON dulu bila ingin membuat cadangan.
+        </p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2.5 pt-2">
+        <button
+          id="cancelResetBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition cursor-pointer"
+        >
+          Batal
+        </button>
+        <button
+          id="confirmResetBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition cursor-pointer"
+        >
+          Ya, Reset Sesi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Paket PWA (manifest.json & service-worker.js) -->
+  <div
+    id="pwaPackageModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pwaModalTitle"
+  >
+    <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#E05A2B]">
+            SIAP HOSTING • GITHUB PAGES / NETLIFY / VERCEL
+          </span>
+          <h3 id="pwaModalTitle" class="font-display-kalcer text-xl font-bold text-[#1C1917] dark:text-white">
+            Paket Berkas PWA (manifest.json &amp; service-worker.js)
+          </h3>
+          <p class="text-xs text-[#6B665F] dark:text-stone-400 mt-1">
+            Simpan <code>manifest.json</code> dan <code>service-worker.js</code> di folder yang sama dengan berkas HTML ini saat di-hosting agar bisa di-instal sebagai aplikasi di layar utama HP.
+          </p>
+        </div>
+        <button
+          id="closePwaModalBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 cursor-pointer shrink-0"
+        >
+          Tutup ✕
+        </button>
+      </div>
+
+      <!-- Tombol Unduh Cepat -->
+      <div class="flex flex-wrap gap-2.5">
+        <button
+          id="downloadManifestBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#E05A2B] hover:bg-[#C2461B] text-white shadow-sm transition cursor-pointer"
+        >
+          ⬇ Unduh manifest.json
+        </button>
+        <button
+          id="downloadSwBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#2D6A4F] hover:bg-[#23533E] text-white shadow-sm transition cursor-pointer"
+        >
+          ⬇ Unduh service-worker.js
+        </button>
+        <button
+          id="copyManifestBtn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition cursor-pointer"
+        >
+          Salin manifest.json
+        </button>
+        <button
+          id="copySwBtn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition cursor-pointer"
+        >
+          Salin service-worker.js
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-mono-num font-bold text-[#E05A2B] mb-1.5">manifest.json</label>
+          <pre id="manifestCodePreview" class="p-3.5 rounded-2xl bg-stone-950 text-stone-200 text-[11px] font-mono-num overflow-x-auto border border-stone-800"></pre>
+        </div>
+        <div>
+          <label class="block text-xs font-mono-num font-bold text-emerald-400 mb-1.5">service-worker.js</label>
+          <pre id="swCodePreview" class="p-3.5 rounded-2xl bg-stone-950 text-stone-200 text-[11px] font-mono-num overflow-x-auto border border-stone-800"></pre>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-stone-900/80 border border-[#E7E3DC] dark:border-stone-800 text-xs text-[#6B665F] dark:text-stone-300 space-y-1">
+        <p class="font-bold text-[#1C1917] dark:text-white">Panduan Singkat Pasang di HP Setelah Di-Hosting:</p>
+        <p>1. Unggah berkas ke GitHub Pages / Netlify / Vercel hingga mendapat link HTTPS.</p>
+        <p>2. Buka link di Chrome (Android) atau Safari (iPhone), lalu pilih <strong>"Tambahkan ke Layar Utama"</strong> / <strong>"Instal Aplikasi"</strong>.</p>
+        <p>3. Karena memakai penyimpanan lokal perangkat (<code>localStorage</code>), tiap akun/teman menyimpan data di browser HP masing-masing.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pembungkus Utama Aplikasi -->
+  <div id="mainAppShell" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6">
+    <!-- Top Navigation Bar (Disembunyikan saat di Sampul Utama agar bersih) -->
+    <nav
+      id="topAppNavbar"
+      aria-label="Navigasi Utama Aplikasi"
+      class="sticky top-3 z-30 bg-[#FAF8F5]/90 dark:bg-[#1C1917]/90 backdrop-blur-md border border-[#E7E3DC] dark:border-stone-800 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5"
+    >
+      <button
+        id="navBrandBtn"
+        type="button"
+        class="flex items-center gap-2.5 text-left cursor-pointer group min-w-0"
+        title="PACELAB // KALCER RUN"
+      >
+        <span class="w-9 h-9 rounded-xl bg-[#E05A2B] text-white font-display-kalcer font-bold text-sm flex items-center justify-center shadow-sm group-hover:scale-105 transition shrink-0">
+          PL
+        </span>
+        <div class="leading-tight truncate">
+          <span class="font-display-kalcer font-bold text-sm sm:text-base text-[#1C1917] dark:text-[#FAF8F5] block truncate">
+            PACELAB // KALCER RUN
+          </span>
+          <span id="navActiveUserSubtitle" class="text-[11px] text-[#6B665F] dark:text-stone-400 block truncate">
+            Sampul Utama • Masuk / Daftar Akun
+          </span>
+        </div>
+      </button>
+
+      <!-- Navigation Pills (Desktop & Tablet) -->
+      <div id="desktopNavPills" class="hidden md:flex items-center gap-1 bg-stone-200/70 dark:bg-stone-800 p-1 rounded-xl" role="tablist">
+        <button
+          type="button"
+          data-view="COVER_1"
+          class="nav-pill px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer bg-[#E05A2B] text-white shadow-sm"
+        >
+          1. Akun
+        </button>
+        <button
+          type="button"
+          data-view="COVER_2"
+          class="nav-pill px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-stone-700 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-700/70"
+        >
+          2. Sampul Run
+        </button>
+        <button
+          type="button"
+          data-view="ANALYTICS"
+          class="nav-pill px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-stone-700 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-700/70"
+        >
+          Analisa
+        </button>
+        <button
+          type="button"
+          data-view="MANAGER"
+          class="nav-pill px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-stone-700 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-700/70"
+        >
+          Kelola Data
+        </button>
+      </div>
+
+      <!-- Tombol Paket PWA, Ganti Akun & Tema -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="openPwaPackageBtn"
+          type="button"
+          class="px-2.5 py-2 rounded-xl text-[11px] font-mono-num font-bold bg-[#2D6A4F]/15 hover:bg-[#2D6A4F]/25 text-[#2D6A4F] dark:text-emerald-300 border border-[#2D6A4F]/30 transition cursor-pointer"
+          title="Lihat & Unduh manifest.json + service-worker.js"
+        >
+          PWA Kit
+        </button>
+        <button
+          id="navSwitchAccountBtn"
+          type="button"
+          class="hidden sm:inline-flex px-2.5 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-[#E7E3DC] dark:border-stone-700 transition cursor-pointer"
+          title="Kembali ke Sampul Utama (Login / Ganti Akun)"
+        >
+          Ganti Akun
+        </button>
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="p-2.5 rounded-xl bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 border border-[#E7E3DC] dark:border-stone-700 text-stone-700 dark:text-stone-200 transition cursor-pointer"
+          aria-label="Ganti tema terang atau gelap"
+          title="Ganti Tema Terang / Gelap"
+        >
+          <span id="themeIcon" class="text-sm leading-none">☀️</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Bottom Navigation Bar Khusus Mobile (Disembunyikan saat di Sampul Utama) -->
+    <div
+      id="mobileBottomNavbar"
+      class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF8F5]/95 dark:bg-[#1C1917]/95 backdrop-blur-md border-t border-[#E7E3DC] dark:border-stone-800 px-2.5 py-2 flex items-center justify-around gap-1"
+      role="tablist"
+      aria-label="Navigasi Mobile"
+    >
+      <button
+        type="button"
+        data-view="COVER_1"
+        class="nav-pill flex-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer bg-[#E05A2B] text-white"
+      >
+        Akun
+      </button>
+      <button
+        type="button"
+        data-view="COVER_2"
+        class="nav-pill flex-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-stone-700 dark:text-stone-300"
+      >
+        Sampul
+      </button>
+      <button
+        type="button"
+        data-view="ANALYTICS"
+        class="nav-pill flex-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-stone-700 dark:text-stone-300"
+      >
+        Analisa
+      </button>
+      <button
+        type="button"
+        data-view="MANAGER"
+        class="nav-pill flex-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-stone-700 dark:text-stone-300"
+      >
+        Data
+      </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SAMPUL 1 (COVER 1): MINIMAL SOCIAL-STYLE SPLASH & AUTH SCREEN         -->
+    <!-- ===================================================================== -->
+    <section
+      id="viewCover1"
+      aria-label="Sampul Utama — Masuk atau Daftar Akun"
+      class="relative min-h-[calc(100vh-3rem)] flex flex-col items-center justify-center px-4 py-8 overflow-hidden"
+    >
+      <!-- Ambient Radial Glow -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 flex items-center justify-center"
+      >
+        <div class="w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] rounded-full bg-[#E05A2B]/15 dark:bg-[#E05A2B]/18 blur-3xl"></div>
+      </div>
+
+      <!-- Tombol Diskrit PWA Kit & Tema di Sudut Kanan Atas -->
+      <div class="fixed top-4 right-4 z-30 flex items-center gap-2">
+        <button
+          id="openPwaFromCover1Btn"
+          type="button"
+          class="px-3 py-2 rounded-full text-[11px] font-mono-num font-bold bg-white/80 hover:bg-white dark:bg-[#1C1917]/85 dark:hover:bg-stone-800 text-[#1C1917] dark:text-stone-300 border border-[#E7E3DC] dark:border-stone-800 backdrop-blur-md shadow-sm transition cursor-pointer flex items-center gap-1.5"
+          title="Unduh / Salin Berkas PWA (manifest.json & service-worker.js)"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-[#2D6A4F] dark:bg-emerald-400"></span>
+          <span>PWA Kit</span>
+        </button>
+        <button
+          id="cover1ThemeToggleBtn"
+          type="button"
+          class="p-2 rounded-full bg-white/80 hover:bg-white dark:bg-[#1C1917]/85 dark:hover:bg-stone-800 text-[#1C1917] dark:text-stone-200 border border-[#E7E3DC] dark:border-stone-800 backdrop-blur-md shadow-sm transition cursor-pointer"
+          aria-label="Ganti tema terang atau gelap"
+          title="Ganti Tema"
+        >
+          <span id="cover1ThemeIcon" class="text-xs leading-none block">☀️</span>
+        </button>
+      </div>
+
+      <!-- Kontainer Utama Terpusat (~440px max-width) -->
+      <div class="relative z-10 w-full max-w-[440px] mx-auto flex flex-col items-center text-center space-y-7">
+        <!-- Minimalist Vector Emblem Pelari Kalcer (Distinct Style dari Sampul Kedua) -->
+        <div class="relative group">
+          <div
+            aria-hidden="true"
+            class="absolute -inset-2 rounded-[2.25rem] bg-gradient-to-tr from-[#E05A2B]/35 via-transparent to-[#2D6A4F]/35 blur-md opacity-80 group-hover:opacity-100 transition"
+          ></div>
+          <div class="relative w-32 h-32 sm:w-36 sm:h-36 rounded-[2rem] bg-[#1C1917] border border-stone-800 shadow-2xl flex items-center justify-center p-3">
+            <svg
+              viewBox="0 0 140 140"
+              class="w-full h-full"
+              role="img"
+              aria-label="Emblem minimalis pelari kalcer"
+            >
+              <!-- Outer Geometric Orbit Ring -->
+              <circle cx="70" cy="70" r="58" fill="none" stroke="#292524" stroke-width="1.5" />
+              <path
+                d="M 24 44 A 54 54 0 0 1 114 40"
+                fill="none"
+                stroke="#E05A2B"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 116 96 A 54 54 0 0 1 26 98"
+                fill="none"
+                stroke="#2D6A4F"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+
+              <!-- Dynamic Stride Motion Lines -->
+              <line x1="22" y1="62" x2="42" y2="62" stroke="#E05A2B" stroke-width="3" stroke-linecap="round" />
+              <line x1="16" y1="74" x2="36" y2="74" stroke="#52B788" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="25" y1="86" x2="40" y2="86" stroke="#A8A29E" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+
+              <!-- Minimalist Kalcer Runner Emblem (Cap + Dynamic Stride Silhouette) -->
+              <!-- Head & Running Cap -->
+              <circle cx="77" cy="40" r="8.5" fill="#FAF8F5" />
+              <path d="M 69 37 C 70 29, 83 29, 86 36 Z" fill="#E05A2B" />
+              <path d="M 84 35 L 96 37 L 94 40 L 83 38 Z" fill="#E05A2B" />
+
+              <!-- Torso & Arms -->
+              <path
+                d="M 55 58 L 71 53 L 88 61"
+                fill="none"
+                stroke="#FAF8F5"
+                stroke-width="6.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 73 53 L 66 76"
+                fill="none"
+                stroke="#E05A2B"
+                stroke-width="8"
+                stroke-linecap="round"
+              />
+
+              <!-- Striding Legs -->
+              <path
+                d="M 66 76 L 51 91 L 41 105"
+                fill="none"
+                stroke="#A8A29E"
+                stroke-width="7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 67 76 L 86 85 L 95 103"
+                fill="none"
+                stroke="#FAF8F5"
+                stroke-width="7.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <!-- Accent Sneakers -->
+              <path d="M 35 106 L 47 104" stroke="#2D6A4F" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M 91 104 L 104 102" stroke="#E05A2B" stroke-width="4.5" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Judul Bersih Tanpa Paragraf Bertele-tele -->
+        <div class="space-y-1">
+          <h1 class="font-display-kalcer text-3xl sm:text-4xl font-bold tracking-tight text-[#1C1917] dark:text-[#FAF8F5]">
+            PACELAB <span class="text-[#E05A2B]">//</span> KALCER RUN
+          </h1>
+        </div>
+
+        <!-- Primary Action Buttons: Login & Register -->
+        <div id="cover1ActionButtons" class="w-full space-y-3 pt-1">
+          <button
+            id="openLoginCardBtn"
+            type="button"
+            class="w-full py-3.5 px-6 rounded-2xl bg-[#E05A2B] hover:bg-[#C2461B] text-white font-bold text-sm sm:text-base shadow-lg shadow-[#E05A2B]/25 transition cursor-pointer"
+          >
+            Login
+          </button>
+          <button
+            id="openRegisterCardBtn"
+            type="button"
+            class="w-full py-3.5 px-6 rounded-2xl bg-transparent hover:bg-stone-200/60 dark:hover:bg-stone-800/70 text-[#1C1917] dark:text-[#FAF8F5] border border-[#E7E3DC] dark:border-stone-700 font-bold text-sm sm:text-base transition cursor-pointer"
+          >
+            Register
+          </button>
+
+          <!-- Unobtrusive Quick-Switch Bar (Hanya muncul bila ada profil tersimpan) -->
+          <div id="cover1QuickProfilesRow" class="pt-2 flex flex-wrap items-center justify-center gap-1.5"></div>
+        </div>
+
+        <!-- Interactive Auth Card / Drawer (Muncul saat tombol Login atau Register diklik) -->
+        <div
+          id="authCardContainer"
+          class="hidden w-full text-left rounded-3xl border border-[#E7E3DC] dark:border-stone-800 bg-white dark:bg-[#1C1917] p-5 sm:p-6 shadow-2xl space-y-4"
+        >
+          <!-- Header Card & Tombol Tutup -->
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#E7E3DC] dark:border-stone-800">
+            <div class="flex items-center gap-1.5 bg-[#FAF8F5] dark:bg-stone-900 p-1 rounded-xl border border-[#E7E3DC] dark:border-stone-800">
+              <button
+                id="tabLoginBtn"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="py-1.5 px-3.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1C1917] text-[#FAF8F5] dark:bg-[#FAF8F5] dark:text-[#1C1917]"
+              >
+                Login
+              </button>
+              <button
+                id="tabRegisterBtn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="py-1.5 px-3.5 rounded-lg text-xs font-bold transition cursor-pointer text-[#6B665F] dark:text-stone-400 hover:text-[#1C1917] dark:hover:text-white"
+              >
+                Register
+              </button>
+            </div>
+
+            <button
+              id="closeAuthCardBtn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#6B665F] hover:text-[#1C1917] dark:text-stone-400 dark:hover:text-white bg-stone-100 dark:bg-stone-800 transition cursor-pointer"
+              aria-label="Tutup panel akun"
+            >
+              ✕
+            </button>
+          </div>
+
+          <!-- PANEL LOGIN RINGKAS -->
+          <div id="loginPanel" class="space-y-3.5">
+            <!-- Form Login dengan Nama -->
+            <form id="quickNameLoginForm" class="space-y-2.5" novalidate>
+              <div>
+                <label for="loginNameInput" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Nama Akun Pelari
+                </label>
+                <div class="flex gap-2">
+                  <input
+                    id="loginNameInput"
+                    type="text"
+                    placeholder="Ketik nama akun..."
+                    class="flex-1 min-w-0 rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                  />
+                  <button
+                    type="submit"
+                    class="px-4 py-2.5 rounded-xl bg-[#E05A2B] hover:bg-[#C2461B] text-white font-bold text-xs sm:text-sm transition cursor-pointer shrink-0"
+                  >
+                    Masuk
+                  </button>
+                </div>
+              </div>
+              <p id="loginErrorMsg" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hidden"></p>
+            </form>
+
+            <!-- Daftar Profil Tersimpan di Perangkat -->
+            <div class="space-y-2 pt-1">
+              <span class="block text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#6B665F] dark:text-stone-400">
+                Akun Tersimpan
+              </span>
+              <div id="savedProfilesGrid" class="space-y-2 max-h-56 overflow-y-auto pr-0.5"></div>
+            </div>
+          </div>
+
+          <!-- PANEL REGISTER RINGKAS -->
+          <form id="registerForm" class="hidden space-y-3.5" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="regName" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Nama *
+                </label>
+                <input
+                  id="regName"
+                  type="text"
+                  placeholder="Dimas Kalcer"
+                  required
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                />
+              </div>
+
+              <div>
+                <label for="regWeight" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Berat Badan (kg) *
+                </label>
+                <input
+                  id="regWeight"
+                  type="number"
+                  min="30"
+                  max="180"
+                  step="0.5"
+                  placeholder="60"
+                  required
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm font-mono-num text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="regFootProfile" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Profil Kaki *
+                </label>
+                <select
+                  id="regFootProfile"
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3 py-2.5 text-xs sm:text-sm font-medium text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                >
+                  <option value="Netral / Normal">Normal / Netral</option>
+                  <option value="Flat Feet / Telapak Datar">Flat Feet</option>
+                  <option value="High Arch">High Arch</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="regTargetFocus" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Fokus Target
+                </label>
+                <select
+                  id="regTargetFocus"
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3 py-2.5 text-xs sm:text-sm font-medium text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                >
+                  <option value="5K Fun Run">5K Fun Run</option>
+                  <option value="10K Endurance">10K Endurance</option>
+                  <option value="Road to 21K HM">Road to 21K HM</option>
+                  <option value="Easy Pace & Sehat">Easy Pace &amp; Sehat</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-[#6B665F] dark:text-stone-300 cursor-pointer select-none">
+              <input
+                id="regSeedSample"
+                type="checkbox"
+                checked
+                class="rounded border-stone-300 text-[#E05A2B] focus:ring-[#E05A2B]"
+              />
+              <span>Sertakan 2 sesi contoh awal</span>
+            </label>
+
+            <p id="registerErrorMsg" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hidden"></p>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-[#E05A2B] hover:bg-[#C2461B] text-white font-bold text-sm shadow-md shadow-[#E05A2B]/25 transition cursor-pointer"
+            >
+              Buat Akun &amp; Masuk
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SAMPUL 2 (COVER 2): SAMPUL KALCER RUN (TERPERSONALIASASI PER AKUN)   -->
+    <!-- ===================================================================== -->
+    <section id="viewCover2" aria-label="Sampul Kedua — Kalcer Run Home" class="hidden space-y-6">
+      <!-- Bar Profil Aktif -->
+      <div id="cover2ProfileStrip" class="rounded-2xl border border-[#E7E3DC] dark:border-stone-800 bg-white dark:bg-[#1C1917] px-4 py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
+
+      <!-- Hero Banner Sampul Kedua -->
+      <div class="relative overflow-hidden rounded-3xl border border-[#E7E3DC] dark:border-stone-800 bg-[#1C1917] text-[#FAF8F5] shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <!-- Kolom Kiri: Sapaan Personal, Narasi Kalcer & CTA -->
+          <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between space-y-6 relative z-10">
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-[11px] font-mono-num font-bold uppercase tracking-wider bg-[#E05A2B]/20 text-[#F6936F] border border-[#E05A2B]/40">
+                  SAMPUL KEDUA • KALCER RUNNER HOME
+                </span>
+                <span id="cover2FootPill" class="px-3 py-1 rounded-full text-[11px] font-mono-num font-semibold bg-stone-800 text-emerald-300 border border-stone-700">
+                  55 kg • Flat Feet / Telapak Datar
+                </span>
+              </div>
+
+              <div class="space-y-1.5">
+                <p id="cover2Greeting" class="text-xs sm:text-sm font-mono-num font-semibold text-amber-300">
+                  Halo, Pelari Kalcer!
+                </p>
+                <h2 class="font-display-kalcer text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#FAF8F5] leading-[1.03]">
+                  PACELAB <span class="text-[#E05A2B]">//</span> KALCER RUN
+                </h2>
+                <p class="text-sm sm:text-base font-medium text-stone-300">
+                  Ruang Analisis Pace, Ketahanan &amp; Kesiapan Event Lari
+                </p>
+              </div>
+
+              <!-- Narasi Kalcer Persis -->
+              <p class="text-xs sm:text-sm text-stone-200/95 max-w-2xl leading-relaxed bg-stone-900/65 border border-stone-800/90 rounded-2xl p-4">
+                Pantau ritme langkah menuju versi pemuda kalcer yang lebih sehat. Road to 21K Half Marathon—fokus penuh di endurance dan kewarasan, bukan ngejar podium atlet. Damai sama easy pace dan detak jantung yang masih suka ngegas, pelan tapi konsisten. 🐌✨
+              </p>
+
+              <!-- Quick-Stats Summary Badges -->
+              <div id="cover2QuickStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1"></div>
+            </div>
+
+            <!-- Tombol CTA Utama -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+              <button
+                id="cover2ToAnalyticsBtn"
+                type="button"
+                class="px-6 py-3.5 rounded-2xl bg-[#E05A2B] hover:bg-[#C2461B] text-white font-bold text-sm shadow-lg shadow-[#E05A2B]/25 transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Buka Analisa Lengkap</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <button
+                id="cover2ToManagerBtn"
+                type="button"
+                class="px-5 py-3.5 rounded-2xl bg-stone-800/90 hover:bg-stone-700/90 text-stone-100 border border-stone-700 font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>+ Tambah Sesi Lari</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Ilustrasi SVG Pelari Kalcer -->
+          <div class="lg:col-span-5 relative min-h-[260px] sm:min-h-[330px] lg:min-h-full bg-gradient-to-b from-[#1C1917] via-[#291D18] to-[#141210] border-t lg:border-t-0 lg:border-l border-stone-800 flex items-center justify-center p-4 sm:p-6">
+            <svg
+              viewBox="0 0 460 420"
+              class="w-full h-full max-h-[380px] drop-shadow-2xl"
+              role="img"
+              aria-label="Ilustrasi pelari kalcer saat fajar dengan ritme easy pace"
+            >
+              <defs>
+                <linearGradient id="dawnSky2" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#1C1917" />
+                  <stop offset="55%" stop-color="#2C1D18" />
+                  <stop offset="100%" stop-color="#4A1D11" />
+                </linearGradient>
+                <radialGradient id="sunGlow2" cx="72%" cy="28%" r="38%">
+                  <stop offset="0%" stop-color="#E05A2B" stop-opacity="0.8" />
+                  <stop offset="50%" stop-color="#D97706" stop-opacity="0.25" />
+                  <stop offset="100%" stop-color="#E05A2B" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="roadGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#292524" />
+                  <stop offset="100%" stop-color="#141210" />
+                </linearGradient>
+                <linearGradient id="jacketGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#E05A2B" />
+                  <stop offset="100%" stop-color="#B84219" />
+                </linearGradient>
+              </defs>
+
+              <rect x="0" y="0" width="460" height="420" rx="20" fill="url(#dawnSky2)" />
+              <rect x="0" y="0" width="460" height="420" rx="20" fill="url(#sunGlow2)" />
+
+              <circle cx="332" cy="116" r="44" fill="#E05A2B" opacity="0.92" />
+              <circle cx="332" cy="116" r="56" fill="none" stroke="#FDBA74" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="4 4" />
+              <line x1="24" y1="72" x2="436" y2="72" stroke="#FAF8F5" stroke-opacity="0.12" stroke-width="1" />
+              <line x1="24" y1="354" x2="436" y2="354" stroke="#FAF8F5" stroke-opacity="0.12" stroke-width="1" />
+
+              <path d="M0 265 Q110 238 220 258 T460 245 L460 420 L0 420 Z" fill="#141210" opacity="0.88" />
+              <polygon points="105,420 385,420 295,256 235,256" fill="url(#roadGrad2)" />
+              <line x1="265" y1="258" x2="245" y2="420" stroke="#E05A2B" stroke-width="3" stroke-dasharray="14 12" opacity="0.9" />
+              <path d="M65 375 C155 340, 290 310, 415 282" fill="none" stroke="#52B788" stroke-width="2" stroke-dasharray="5 6" opacity="0.65" />
+
+              <line x1="68" y1="165" x2="132" y2="165" stroke="#FDBA74" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+              <line x1="52" y1="196" x2="124" y2="196" stroke="#52B788" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+              <line x1="78" y1="226" x2="138" y2="226" stroke="#FDBA74" stroke-width="2" stroke-linecap="round" opacity="0.45" />
+
+              <g id="kalcerRunner2">
+                <path d="M214 152 L182 184 L204 202" fill="none" stroke="#FAF8F5" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M216 226 L176 266 L154 316" fill="none" stroke="#44403C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M142 317 L172 322 L176 332 L134 329 Z" fill="#E7E5E4" />
+                <rect x="134" y="328" width="42" height="5" rx="2.5" fill="#E05A2B" />
+
+                <path d="M204 146 L246 146 L236 228 L198 226 Z" fill="url(#jacketGrad2)" />
+                <path d="M225 146 L221 227" stroke="#FFEDD5" stroke-width="2" opacity="0.75" />
+
+                <path d="M232 226 L276 254 L292 302" fill="none" stroke="#292524" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M284 302 L318 296 L324 307 L282 313 Z" fill="#FAF8F5" />
+                <rect x="282" y="311" width="42" height="5" rx="2.5" fill="#2D6A4F" />
+
+                <path d="M238 152 L272 180 L252 206" fill="none" stroke="#FAF8F5" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round" />
+                <rect x="247" y="199" width="12" height="9" rx="2.5" fill="#1C1917" stroke="#52B788" stroke-width="1.8" />
+
+                <circle cx="226" cy="118" r="20" fill="#FED7AA" />
+                <path d="M207 115 C207 101, 220 96, 234 98 L234 108 L212 112 Z" fill="#1C1917" />
+                <circle cx="216" cy="121" r="4" fill="#FDBA74" />
+                <path d="M206 108 C208 91, 238 89, 246 105 Z" fill="#1C1917" stroke="#E05A2B" stroke-width="2" />
+                <path d="M238 104 L265 107 L262 113 L236 110 Z" fill="#E05A2B" />
+              </g>
+
+              <g transform="translate(26, 26)">
+                <rect x="0" y="0" width="166" height="34" rx="10" fill="#1C1917" fill-opacity="0.86" stroke="#E05A2B" stroke-opacity="0.5" />
+                <text x="12" y="15" fill="#F6936F" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">DAWN RUN • EASY PACE</text>
+                <text x="12" y="27" fill="#FAF8F5" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600">Endurance &amp; Kewarasan</text>
+              </g>
+
+              <g transform="translate(256, 356)">
+                <rect x="0" y="0" width="178" height="36" rx="10" fill="#1C1917" fill-opacity="0.88" stroke="#52B788" stroke-opacity="0.45" />
+                <text x="12" y="15" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">READY TO EVENT • 3 TIERS</text>
+                <text x="12" y="28" fill="#E7E5E4" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600">Pelan Tapi Konsisten 🐌✨</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- READY TO EVENT // KOMPARASI KESIAPAN (5K, 10K, 21.1K HM) -->
+      <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono-num font-bold uppercase tracking-wider bg-[#E05A2B]/15 text-[#E05A2B]">
+                READY TO EVENT // KOMPARASI KESIAPAN
+              </span>
+              <span class="text-xs font-mono-num text-[#6B665F] dark:text-stone-400">
+                5K • 10K • 21.1K Half Marathon
+              </span>
+            </div>
+            <h3 class="font-display-kalcer text-xl sm:text-2xl font-bold text-[#1C1917] dark:text-[#FAF8F5]">
+              Kesiapan Kategori Lomba Berdasarkan Ketahanan &amp; Kecepatan
+            </h3>
+            <p class="text-xs sm:text-sm text-[#6B665F] dark:text-stone-400 max-w-3xl leading-relaxed">
+              Dihitung otomatis dari bobot <strong>Ketahanan (Endurance)</strong> dan <strong>Kecepatan (Speed)</strong> pada log sesi Anda, serta disesuaikan dengan berat badan dan profil telapak kaki akun aktif.
+            </p>
+          </div>
+
+          <button
+            id="cover2ToAnalyticsDetailBtn"
+            type="button"
+            class="self-start md:self-auto px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-[#1C1917] dark:text-[#FAF8F5] border border-[#E7E3DC] dark:border-stone-700 transition cursor-pointer shrink-0"
+          >
+            Buka Grafik &amp; Simulator →
+          </button>
+        </div>
+
+        <!-- 3 Kartu Komparasi Kategori Event -->
+        <div id="cover2ReadyToEventCards" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Kartu Kesimpulan Kuat & Cepat -->
+        <div
+          id="cover2StrengthSpeedVerdict"
+          role="button"
+          tabindex="0"
+          class="rounded-2xl border border-[#E7E3DC] dark:border-stone-800 bg-[#FAF8F5] dark:bg-stone-900/70 hover:border-[#E05A2B]/60 p-4 sm:p-5 transition cursor-pointer"
+        ></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAMPILAN 3: WORKSPACE ANALISA ("ANALYTICS WORKSPACE")                 -->
+    <!-- ===================================================================== -->
+    <section id="viewAnalytics" aria-label="Workspace Analisa" class="hidden space-y-6">
+      <!-- Ringkasan Kesiapan Ready to Event -->
+      <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span id="analyticsProfileTag" class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#E05A2B]">
+              READY TO EVENT • PROFIL AKTIF
+            </span>
+            <h2 class="font-display-kalcer text-lg sm:text-xl font-bold text-[#1C1917] dark:text-[#FAF8F5]">
+              Rincian Skor Ketahanan, Kecepatan &amp; Estimasi Waktu Finis
+            </h2>
+          </div>
+          <span class="text-xs font-mono-num text-[#6B665F] dark:text-stone-400">
+            Formula Riegel + Bobot Event
+          </span>
+        </div>
+
+        <div id="analyticsReadinessBreakdown" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+        <div id="analyticsVerdictBox" class="rounded-2xl bg-[#FAF8F5] dark:bg-stone-900/70 border border-[#E7E3DC] dark:border-stone-800 p-4"></div>
+      </div>
+
+      <!-- 4 KPI Cards Utama -->
+      <div id="analyticsKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Filter Bar Fokus Sesi & Lokasi -->
+      <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-[#1C1917] dark:text-[#FAF8F5]">Filter Grafik &amp; Riwayat Sesi</h3>
+          <p class="text-xs text-[#6B665F] dark:text-stone-400">
+            Saring grafik dan daftar kronologis berdasarkan jenis/fokus sesi serta rute/lokasi.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row flex-wrap gap-2.5">
+          <div id="focusFilterGroup" class="flex flex-wrap gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl" role="group" aria-label="Filter Fokus Sesi"></div>
+          <div id="locationFilterGroup" class="flex flex-wrap gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl" role="group" aria-label="Filter Lokasi"></div>
+        </div>
+      </div>
+
+      <!-- Dua Grafik Interaktif Chart.js -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- Grafik 1: Progres Pace (Inverted Y-axis) & Jarak -->
+        <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+          <div>
+            <span class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#E05A2B]">GRAFIK 01</span>
+            <h3 class="text-base sm:text-lg font-bold text-[#1C1917] dark:text-[#FAF8F5]">
+              Progres Pace (min/km) &amp; Jarak (km)
+            </h3>
+            <p class="text-xs text-[#6B665F] dark:text-stone-400">
+              Sumbu pace dibalik agar ritme lebih cepat berada di atas, dilengkapi garis tren dan volume jarak.
+            </p>
+          </div>
+          <div class="relative w-full h-72 sm:h-80">
+            <canvas id="paceDistanceChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Grafik 2: Effort (RPE) & Efisiensi Kalori per Sesi -->
+        <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+          <div>
+            <span class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#2D6A4F] dark:text-emerald-400">GRAFIK 02</span>
+            <h3 class="text-base sm:text-lg font-bold text-[#1C1917] dark:text-[#FAF8F5]">
+              Effort (RPE 1–10) &amp; Efisiensi Kalori
+            </h3>
+            <p class="text-xs text-[#6B665F] dark:text-stone-400">
+              Memantau tingkat usaha (RPE) bersama efisiensi kalori (kcal/km) sesuai berat badan profil aktif.
+            </p>
+          </div>
+          <div class="relative w-full h-72 sm:h-80">
+            <canvas id="effortCaloriesChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Simulator Waktu Event (5K / 10K / 21.1K HM) -->
+      <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <span class="text-xs font-mono-num font-bold uppercase tracking-wider text-[#E05A2B]">SIMULATOR WAKTU EVENT</span>
+            <h3 class="text-lg sm:text-xl font-bold text-[#1C1917] dark:text-[#FAF8F5]">
+              Simulasi Pace &amp; Endurance Fade (5K / 10K / 21.1K HM)
+            </h3>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl" role="group" aria-label="Pilih Jarak Simulasi">
+              <button
+                type="button"
+                data-sim-dist="5"
+                class="sim-dist-btn px-3 py-1.5 rounded-lg text-xs font-mono-num font-bold transition cursor-pointer text-stone-700 dark:text-stone-300"
+              >
+                5K
+              </button>
+              <button
+                type="button"
+                data-sim-dist="10"
+                class="sim-dist-btn px-3 py-1.5 rounded-lg text-xs font-mono-num font-bold transition cursor-pointer bg-[#E05A2B] text-white"
+              >
+                10K
+              </button>
+              <button
+                type="button"
+                data-sim-dist="21.1"
+                class="sim-dist-btn px-3 py-1.5 rounded-lg text-xs font-mono-num font-bold transition cursor-pointer text-stone-700 dark:text-stone-300"
+              >
+                21.1K HM
+              </button>
+            </div>
+
+            <button
+              id="syncSliderBestPaceBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-[#1C1917] dark:text-[#FAF8F5] border border-[#E7E3DC] dark:border-stone-700 transition cursor-pointer"
+            >
+              Set ke Best Pace
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 space-y-5 bg-[#FAF8F5] dark:bg-stone-900/70 border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <span class="text-xs text-[#6B665F] dark:text-stone-400 block">Pace Awal Rencana</span>
+                <span id="simPaceDisplay" class="text-3xl font-extrabold font-mono-num text-[#E05A2B]">6'50"/km</span>
+              </div>
+              <div class="text-right">
+                <span id="simFinishLabel" class="text-xs text-[#6B665F] dark:text-stone-400 block">Estimasi Finish 10K</span>
+                <span id="simFinishTimeDisplay" class="text-3xl font-extrabold font-mono-num text-[#1C1917] dark:text-[#FAF8F5]">01:09:42</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-semibold text-[#6B665F] dark:text-stone-400">
+                <span>Target Pace Rata-Rata Awal</span>
+                <span class="font-mono-num">5'20" – 7'45"/km</span>
+              </div>
+              <input
+                id="simPaceSlider"
+                type="range"
+                min="320"
+                max="465"
+                step="1"
+                value="410"
+                class="kalcer-slider w-full bg-stone-200 dark:bg-stone-700"
+                aria-label="Slider target pace dalam detik per kilometer"
+              />
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+              <div class="flex justify-between text-xs font-semibold text-[#6B665F] dark:text-stone-400">
+                <span>Endurance Fade Factor (Penurunan Ritme KM Akhir)</span>
+                <span id="simFadeDisplay" class="font-mono-num font-bold text-amber-600 dark:text-amber-400">+2.0%</span>
+              </div>
+              <input
+                id="simFadeSlider"
+                type="range"
+                min="0"
+                max="10"
+                step="0.5"
+                value="2"
+                class="kalcer-slider w-full bg-stone-200 dark:bg-stone-700"
+                aria-label="Slider endurance fade factor dalam persen"
+              />
+              <div class="flex justify-between text-[11px] font-mono-num text-[#6B665F] dark:text-stone-400">
+                <span>0% (Even Split)</span>
+                <span>+4% (Moderat)</span>
+                <span>+10% (Kelelahan)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-3.5">
+            <div class="p-4 rounded-2xl border border-[#E7E3DC] dark:border-stone-800 bg-[#FAF8F5] dark:bg-stone-900/60">
+              <p class="text-xs text-[#6B665F] dark:text-stone-400">Pace Efektif + Fade &amp; Estimasi Energi</p>
+              <p id="simEffectiveStats" class="mt-1 text-base sm:text-lg font-bold font-mono-num text-[#1C1917] dark:text-[#FAF8F5]"></p>
+              <p id="simPaceDeltaText" class="mt-1 text-xs text-[#2D6A4F] dark:text-emerald-400 font-semibold"></p>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-[#E7E3DC] dark:border-stone-800 bg-[#FAF8F5] dark:bg-stone-900/60">
+              <p class="text-xs font-bold text-[#1C1917] dark:text-stone-200">Rekomendasi Kesiapan Event</p>
+              <p id="simReadinessNote" class="mt-1 text-xs sm:text-sm text-[#6B665F] dark:text-stone-300 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kronologi Log Sesi Lari -->
+      <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-[#1C1917] dark:text-[#FAF8F5]">Log Kronologis Sesi Lari</h3>
+            <p class="text-xs text-[#6B665F] dark:text-stone-400">
+              Menampilkan seluruh catatan latihan termasuk fokus sesi, RPE, kondisi lutut/kaki, dan catatan pribadi.
+            </p>
+          </div>
+          <span id="analyticsSessionCountBadge" class="px-3 py-1 rounded-full text-xs font-mono-num font-bold bg-stone-100 dark:bg-stone-800 text-[#1C1917] dark:text-[#FAF8F5]">
+            0 sesi
+          </span>
+        </div>
+
+        <div id="analyticsChronologicalCards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAMPILAN 4: MANAJER DATA INTERAKTIF ("KELOLA DATA" / LOCALSTORAGE)     -->
+    <!-- ===================================================================== -->
+    <section id="viewManager" aria-label="Kelola Data Sesi Lari" class="hidden space-y-6">
+      <!-- Toolbar Profil, Backup/Restore & Reset -->
+      <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <span id="managerProfileBadge" class="text-xs font-mono-num font-bold uppercase tracking-wider text-[#E05A2B]">
+            PENYIMPANAN LOKAL OTOMATIS • PROFIL AKTIF
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold text-[#1C1917] dark:text-white">
+            Manajer Sesi Lari &amp; Kalibrasi Ready to Event
+          </h2>
+          <p class="text-xs text-[#6B665F] dark:text-stone-400 mt-0.5">
+            Kalori otomatis dihitung dari berat badan profil aktif. Setiap perubahan langsung memperbarui skor kesiapan di Sampul Kedua.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="managerSwitchProfileBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-[#1C1917] dark:text-stone-100 border border-[#E7E3DC] dark:border-stone-700 transition cursor-pointer"
+          >
+            Ganti Akun
+          </button>
+          <button
+            id="exportJsonBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-[#1C1917] dark:text-stone-100 border border-[#E7E3DC] dark:border-stone-700 transition cursor-pointer"
+          >
+            Ekspor JSON
+          </button>
+          <label
+            for="importJsonInput"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#2D6A4F]/15 hover:bg-[#2D6A4F]/25 text-[#2D6A4F] dark:text-emerald-300 border border-[#2D6A4F]/30 transition cursor-pointer"
+          >
+            Impor JSON
+          </label>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          <button
+            id="openResetModalBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition cursor-pointer"
+          >
+            Reset Sesi
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Form Tambah / Edit Sesi (5 kolom) -->
+        <div class="lg:col-span-5 bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span id="formModeBadge" class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#E05A2B]">
+                SESI BARU
+              </span>
+              <h3 id="formTitle" class="text-lg font-bold text-[#1C1917] dark:text-white">
+                Tambah Sesi Latihan
+              </h3>
+            </div>
+            <button
+              id="cancelEditBtn"
+              type="button"
+              class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition cursor-pointer"
+            >
+              Batal Edit
+            </button>
+          </div>
+
+          <form id="sessionForm" class="space-y-4" novalidate>
+            <input type="hidden" id="editSessionId" value="" />
+
+            <!-- Tanggal & Waktu -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="inputDate" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Tanggal
+                </label>
+                <input
+                  id="inputDate"
+                  type="date"
+                  required
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm font-mono-num text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                />
+              </div>
+
+              <div>
+                <label for="inputTime" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Jam Mulai
+                </label>
+                <input
+                  id="inputTime"
+                  type="time"
+                  required
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm font-mono-num text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                />
+              </div>
+            </div>
+
+            <!-- Rute / Lokasi + Quick-fill Chips -->
+            <div class="space-y-2">
+              <label for="inputLocation" class="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                Rute / Lokasi
+              </label>
+              <input
+                id="inputLocation"
+                type="text"
+                placeholder="Contoh: Rute Pagi, Jogging Track, Loop Kota..."
+                required
+                class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+              />
+              <div id="locationQuickChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Jarak (km) & Durasi (MM:SS atau HH:MM:SS) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="inputDistance" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Jarak (km)
+                </label>
+                <input
+                  id="inputDistance"
+                  type="number"
+                  step="0.01"
+                  min="0.05"
+                  placeholder="5.00"
+                  required
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm font-mono-num text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                />
+              </div>
+
+              <div>
+                <label for="inputDuration" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Durasi (MM:SS / HH:MM:SS)
+                </label>
+                <input
+                  id="inputDuration"
+                  type="text"
+                  placeholder="35:00 atau 00:35:00"
+                  required
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm font-mono-num text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                />
+              </div>
+            </div>
+
+            <!-- Live Preview Pace & Estimasi Kalori (Mengikuti Berat Badan Akun) -->
+            <div class="p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-stone-800/70 border border-[#E7E3DC] dark:border-stone-700 grid grid-cols-2 gap-3">
+              <div>
+                <span class="text-[11px] font-semibold text-[#6B665F] dark:text-stone-400 block">Pace Otomatis</span>
+                <span id="autoComputedPaceBadge" class="font-mono-num text-sm font-bold text-[#E05A2B]">
+                  --'--"/km
+                </span>
+              </div>
+              <div>
+                <span id="autoCalWeightLabel" class="text-[11px] font-semibold text-[#6B665F] dark:text-stone-400 block">
+                  Est. Kalori (55 kg)
+                </span>
+                <span id="autoComputedCalBadge" class="font-mono-num text-sm font-bold text-[#2D6A4F] dark:text-emerald-400">
+                  -- kcal
+                </span>
+              </div>
+            </div>
+
+            <!-- Kalori Opsional (Auto-fill sesuai berat badan jika kosong) -->
+            <div>
+              <label for="inputCalories" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                Kalori (kcal) <span class="font-normal text-[#6B665F] dark:text-stone-400">— kosongkan untuk hitung otomatis</span>
+              </label>
+              <input
+                id="inputCalories"
+                type="number"
+                step="1"
+                min="1"
+                placeholder="Otomatis jika dikosongkan"
+                class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm font-mono-num text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+              />
+            </div>
+
+            <!-- Fokus Sesi & Kondisi Lutut/Kaki -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="inputFocus" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Fokus / Jenis Sesi
+                </label>
+                <select
+                  id="inputFocus"
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3 py-2.5 text-xs sm:text-sm font-medium text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                >
+                  <option value="Easy / Base">Easy / Base</option>
+                  <option value="Steady / Base">Steady / Base</option>
+                  <option value="Long Run">Long Run</option>
+                  <option value="Tempo / Progression">Tempo / Progression</option>
+                  <option value="Easy / Recovery">Easy / Recovery</option>
+                  <option value="Easy / Shakeout">Easy / Shakeout</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="inputBodyStatus" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Kondisi Lutut / Kaki
+                </label>
+                <select
+                  id="inputBodyStatus"
+                  class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3 py-2.5 text-xs sm:text-sm font-medium text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+                >
+                  <option value="Aman / Nyaman">Aman / Nyaman</option>
+                  <option value="Sensitif Ringan">Sensitif Ringan</option>
+                  <option value="Perlu Recovery">Perlu Recovery</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Tingkat Usaha / RPE (1-10 Interactive Pill Selector) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                  Tingkat Usaha / RPE (1–10)
+                </label>
+                <span id="rpeCategoryBadge" class="text-[11px] font-mono-num font-bold px-2 py-0.5 rounded bg-[#2D6A4F]/15 text-[#2D6A4F] dark:text-emerald-300">
+                  6/10 • Terkontrol
+                </span>
+              </div>
+              <input type="hidden" id="inputRpe" value="6" />
+              <div id="rpePillSelector" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5" role="group" aria-label="Pilih RPE 1 sampai 10"></div>
+            </div>
+
+            <!-- Catatan Singkat -->
+            <div>
+              <label for="inputNotes" class="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                Catatan Singkat <span class="font-normal text-[#6B665F] dark:text-stone-400">(opsional)</span>
+              </label>
+              <input
+                id="inputNotes"
+                type="text"
+                placeholder="Contoh: Pemanasan dinamis, napas masih nyaman diajak ngobrol..."
+                class="w-full rounded-xl border border-[#E7E3DC] dark:border-stone-700 bg-[#FAF8F5] dark:bg-stone-800 px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1917] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E05A2B]"
+              />
+            </div>
+
+            <p id="formErrorMsg" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hidden"></p>
+
+            <button
+              id="submitSessionBtn"
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-[#E05A2B] hover:bg-[#C2461B] text-white font-bold text-sm shadow-sm transition cursor-pointer"
+            >
+              Simpan Sesi Baru
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Sesi Tersimpan Akun Aktif (7 kolom) -->
+        <div class="lg:col-span-7 bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-[#1C1917] dark:text-white">Daftar Sesi Kronologis Akun</h3>
+              <p class="text-xs text-[#6B665F] dark:text-stone-400">
+                Terurut kronologis. Edit, hapus, atau tambah sesi untuk mengkalibrasi READY TO EVENT secara instan.
+              </p>
+            </div>
+            <span id="managerSessionCountBadge" class="px-3 py-1 rounded-full text-xs font-mono-num font-bold bg-stone-100 dark:bg-stone-800 text-[#1C1917] dark:text-[#FAF8F5]">
+              0 sesi
+            </span>
+          </div>
+
+          <div id="managerSessionsList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer (Disembunyikan saat di Sampul Utama agar bersih) -->
+    <footer id="mainAppFooter" class="text-center text-xs text-[#6B665F] dark:text-stone-400 pt-2">
+      PACELAB // KALCER RUN • PWA Multi-Akun Lokal (<code>localStorage</code>) • Siap di-hosting di GitHub Pages, Netlify &amp; Vercel.
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. KONSTANTA STORAGE & DATA AWAL MULTI-AKUN LOKAL
+     * =========================================================================
+     */
+    const PROFILES_KEY = 'pacelab_kalcer_profiles_v1';
+    const ACTIVE_PROFILE_KEY = 'pacelab_kalcer_active_profile_id_v1';
+    const ACTIVE_VIEW_KEY = 'pacelab_kalcer_active_view_v1';
+
+    const DEFAULT_SESSIONS_YEFTA = [
+      {
+        id: 'y-1',
+        datetime: '2026-11-08 05:16',
+        location: 'Loop Pagi Kota',
+        distanceKm: 5.37,
+        durationSec: 2303,
+        paceSecPerKm: 428,
+        calories: 294,
+        focus: 'Steady / Base',
+        rpe: 6,
+        bodyStatus: 'Aman / Nyaman',
+        notes: 'Loop pagi santai, ritme awal terkontrol',
+      },
+      {
+        id: 'y-2',
+        datetime: '2026-11-17 04:09',
+        location: 'Rute Fajar Subuh',
+        distanceKm: 5.22,
+        durationSec: 2257,
+        paceSecPerKm: 432,
+        calories: 286,
+        focus: 'Easy / Base',
+        rpe: 5,
+        bodyStatus: 'Aman / Nyaman',
+        notes: 'Bangun fondasi aerobik pagi buta',
+      },
+      {
+        id: 'y-3',
+        datetime: '2026-11-21 04:15',
+        location: 'Rute Fajar Subuh',
+        distanceKm: 5.76,
+        durationSec: 2408,
+        paceSecPerKm: 418,
+        calories: 316,
+        focus: 'Long Run',
+        rpe: 6,
+        bodyStatus: 'Aman / Nyaman',
+        notes: 'Jarak terpanjang sejauh ini, tembus sub-7/km',
+      },
+      {
+        id: 'y-4',
+        datetime: '2026-11-23 05:16',
+        location: 'Loop Pagi Kota',
+        distanceKm: 5.33,
+        durationSec: 2125,
+        paceSecPerKm: 398,
+        calories: 292,
+        focus: 'Tempo / Progression',
+        rpe: 7,
+        bodyStatus: 'Aman / Nyaman',
+        notes: 'Best pace 5K+ sejauh ini, ritme terjaga',
+      },
+      {
+        id: 'y-5',
+        datetime: '2026-11-26 16:16',
+        location: 'Rute Sore Santai',
+        distanceKm: 1.64,
+        durationSec: 698,
+        paceSecPerKm: 425,
+        calories: 89,
+        focus: 'Easy / Recovery',
+        rpe: 5,
+        bodyStatus: 'Sensitif Ringan',
+        notes: 'Sesi sore terhenti karena hujan, lutut sensitif ringan',
+      },
+      {
+        id: 'y-6',
+        datetime: '2026-11-28 05:00',
+        location: 'Road Race & Jogging Track',
+        distanceKm: 2.15,
+        durationSec: 871,
+        paceSecPerKm: 405,
+        calories: 117,
+        focus: 'Easy / Shakeout',
+        rpe: 6,
+        bodyStatus: 'Perlu Recovery',
+        notes: 'Cut off 2.15 km tuntas; lutut senut saat jeda naik motor',
+      },
+    ];
+
+    const DEFAULT_SESSIONS_RAKA = [
+      {
+        id: 'r-1',
+        datetime: '2026-11-12 06:00',
+        location: 'Taman Kota Loop',
+        distanceKm: 4.5,
+        durationSec: 1935,
+        paceSecPerKm: 430,
+        calories: 303,
+        focus: 'Easy / Base',
+        rpe: 5,
+        bodyStatus: 'Aman / Nyaman',
+        notes: 'Easy pace ngobrol santai bersama teman kalcer',
+      },
+      {
+        id: 'r-2',
+        datetime: '2026-11-19 06:05',
+        location: 'Taman Kota Loop',
+        distanceKm: 6.2,
+        durationSec: 2573,
+        paceSecPerKm: 415,
+        calories: 417,
+        focus: 'Long Run',
+        rpe: 6,
+        bodyStatus: 'Aman / Nyaman',
+        notes: 'Long run bertahap 6.2 km, kaki nyaman',
+      },
+      {
+        id: 'r-3',
+        datetime: '2026-11-25 05:55',
+        location: 'Jogging Track',
+        distanceKm: 5.0,
+        durationSec: 1950,
+        paceSecPerKm: 390,
+        calories: 337,
+        focus: 'Tempo / Progression',
+        rpe: 7,
+        bodyStatus: 'Aman / Nyaman',
+        notes: 'Latihan ritme 5K cukup solid',
+      },
+    ];
+
+    const DEFAULT_PROFILES = [
+      {
+        id: 'profile-yefta',
+        name: 'Yefta Maulana Husni',
+        weightKg: 55,
+        footProfile: 'Flat Feet / Telapak Datar',
+        footNotes: 'Fokus pemanasan sebelum lari pagi & jaga transisi kaki agar lutut tetap nyaman',
+        createdAt: '2026-11-08',
+        sessions: DEFAULT_SESSIONS_YEFTA,
+      },
+      {
+        id: 'profile-raka',
+        name: 'Raka Pratama',
+        weightKg: 68,
+        footProfile: 'Netral / Normal',
+        footNotes: 'Target fun run 10K & road to 21K santai tanpa ngoyo',
+        createdAt: '2026-11-12',
+        sessions: DEFAULT_SESSIONS_RAKA,
+      },
+    ];
+
+    /**
+     * =========================================================================
+     * 2. STATE APLIKASI & UTILITAS PARSING/FORMATTING
+     * =========================================================================
+     */
+    const appState = {
+      profiles: [],
+      activeProfileId: null,
+      activeView: 'COVER_1', // 'COVER_1' | 'COVER_2' | 'ANALYTICS' | 'MANAGER'
+      focusFilter: 'ALL',
+      locationFilter: 'ALL',
+      targetPaceSec: 410,
+      simDistanceKm: 10,
+      simFadePct: 2.0,
+    };
+
+    let paceDistanceChart = null;
+    let effortCaloriesChart = null;
+    let toastTimer = null;
+
+    function getActiveProfile() {
+      if (!appState.profiles.length) return null;
+      const found = appState.profiles.find((p) => p.id === appState.activeProfileId);
+      return found || appState.profiles[0];
+    }
+
+    function getActiveSessions() {
+      const prof = getActiveProfile();
+      return prof ? prof.sessions : [];
+    }
+
+    function showToast(message, isError = false) {
+      const banner = document.getElementById('toastBanner');
+      const inner = document.getElementById('toastInner');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastText');
+
+      text.textContent = message;
+      icon.textContent = isError ? '!' : '✓';
+      inner.className = isError
+        ? 'px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center gap-2.5 bg-rose-950 text-rose-100 border-rose-700'
+        : 'px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center gap-2.5 bg-[#1C1917] text-white border-stone-700';
+
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    function formatPace(secPerKm) {
+      if (!Number.isFinite(secPerKm) || secPerKm <= 0) return "--'--\"/km";
+      const total = Math.round(secPerKm);
+      const mins = Math.floor(total / 60);
+      const secs = total % 60;
+      return `${mins}'${String(secs).padStart(2, '0')}"/km`;
+    }
+
+    function formatDurationHMS(totalSec) {
+      const rounded = Math.max(0, Math.round(totalSec));
+      const hrs = Math.floor(rounded / 3600);
+      const mins = Math.floor((rounded % 3600) / 60);
+      const secs = rounded % 60;
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function parseDurationToSeconds(raw) {
+      if (!raw || typeof raw !== 'string') return null;
+      const parts = raw.trim().split(':').map((p) => Number(p.trim()));
+      if (parts.some((n) => Number.isNaN(n) || n < 0 || !Number.isInteger(n))) return null;
+
+      if (parts.length === 3) {
+        const [h, m, s] = parts;
+        if (m >= 60 || s >= 60) return null;
+        return h * 3600 + m * 60 + s;
+      }
+      if (parts.length === 2) {
+        const [m, s] = parts;
+        if (s >= 60) return null;
+        return m * 60 + s;
+      }
+      return null;
+    }
+
+    function estimateCaloriesForWeight(distanceKm, weightKg = 55) {
+      if (!(distanceKm > 0)) return 0;
+      const w = Number(weightKg) > 0 ? Number(weightKg) : 55;
+      return Math.round(distanceKm * w * 0.99);
+    }
+
+    function normalizeSessionRecord(item, idx = 0, weightKg = 55) {
+      const dist = Number(item.distanceKm);
+      const dur = Number(item.durationSec);
+      if (!item.datetime || !item.location || !(dist > 0) || !(dur > 0)) return null;
+
+      const pace = Number(item.paceSecPerKm) > 0 ? Math.round(Number(item.paceSecPerKm)) : Math.round(dur / dist);
+      const cal =
+        Number.isFinite(Number(item.calories)) && Number(item.calories) > 0
+          ? Math.round(Number(item.calories))
+          : estimateCaloriesForWeight(dist, weightKg);
+
+      const rpeVal = Number(item.rpe);
+      const safeRpe = Number.isFinite(rpeVal) && rpeVal >= 1 && rpeVal <= 10 ? Math.round(rpeVal) : 6;
+
+      return {
+        id: String(item.id || `sess-${Date.now()}-${idx}`),
+        datetime: String(item.datetime).trim().slice(0, 16),
+        location: String(item.location).trim(),
+        distanceKm: Number(dist.toFixed(2)),
+        durationSec: Math.round(dur),
+        paceSecPerKm: pace,
+        calories: cal,
+        focus: String(item.focus || 'Easy / Base'),
+        rpe: safeRpe,
+        bodyStatus: String(item.bodyStatus || 'Aman / Nyaman'),
+        notes: String(item.notes || '').trim(),
+      };
+    }
+
+    function sortSessionsChronologically(list) {
+      return [...list].sort((a, b) => {
+        const tA = new Date(a.datetime.replace(' ', 'T')).getTime();
+        const tB = new Date(b.datetime.replace(' ', 'T')).getTime();
+        if (!Number.isNaN(tA) && !Number.isNaN(tB) && tA !== tB) {
+          return tA - tB;
+        }
+        return String(a.datetime).localeCompare(String(b.datetime));
+      });
+    }
+
+    function saveProfilesToStorage() {
+      appState.profiles = appState.profiles.map((prof) => ({
+        ...prof,
+        sessions: sortSessionsChronologically(prof.sessions || []),
+      }));
+      try {
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(appState.profiles));
+        if (appState.activeProfileId) {
+          localStorage.setItem(ACTIVE_PROFILE_KEY, appState.activeProfileId);
+        }
+      } catch (err) {
+        showToast('Gagal menyimpan data ke localStorage browser.', true);
+      }
+    }
+
+    function loadProfilesFromStorage() {
+      try {
+        const rawProfiles = localStorage.getItem(PROFILES_KEY);
+        if (rawProfiles) {
+          const parsed = JSON.parse(rawProfiles);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            appState.profiles = parsed.map((p, pIdx) => {
+              const w = Number(p.weightKg) > 0 ? Number(p.weightKg) : 55;
+              const cleanSessions = Array.isArray(p.sessions)
+                ? p.sessions.map((s, sIdx) => normalizeSessionRecord(s, sIdx, w)).filter(Boolean)
+                : [];
+              return {
+                id: String(p.id || `profile-${Date.now()}-${pIdx}`),
+                name: String(p.name || `Pelari ${pIdx + 1}`).trim(),
+                weightKg: w,
+                footProfile: String(p.footProfile || 'Netral / Normal'),
+                footNotes: String(p.footNotes || '').trim(),
+                createdAt: String(p.createdAt || '2026-11-28'),
+                sessions: sortSessionsChronologically(cleanSessions),
+              };
+            });
+
+            const savedActiveId = localStorage.getItem(ACTIVE_PROFILE_KEY);
+            if (savedActiveId && appState.profiles.some((p) => p.id === savedActiveId)) {
+              appState.activeProfileId = savedActiveId;
+            } else {
+              appState.activeProfileId = appState.profiles[0].id;
+            }
+            return;
+          }
+        }
+      } catch (err) {
+        // Fallback ke default
+      }
+
+      appState.profiles = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+      appState.activeProfileId = DEFAULT_PROFILES[0].id;
+      saveProfilesToStorage();
+    }
+
+    function clampScore(val, min = 0, max = 100) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function interpolateScore(value, slowSec, fastSec, slowScore, fastScore) {
+      if (!Number.isFinite(value) || value <= 0) return 0;
+      if (value <= fastSec) return fastScore;
+      if (value >= slowSec) {
+        const extraSlow = value - slowSec;
+        return clampScore(Math.round(slowScore - extraSlow * 0.35), 25, slowScore);
+      }
+      const ratio = (slowSec - value) / (slowSec - fastSec);
+      return Math.round(slowScore + ratio * (fastScore - slowScore));
+    }
+
+    /**
+     * =========================================================================
+     * 3. MESIN EVALUASI "READY TO EVENT" (5K, 10K, 21.1K HM)
+     * =========================================================================
+     */
+    function computeEventReadiness(sessions, profile) {
+      const weightKg = Number(profile?.weightKg) > 0 ? Number(profile.weightKg) : 55;
+      const footProfile = profile?.footProfile || 'Netral / Normal';
+
+      if (!sessions || sessions.length === 0) {
+        const emptyCat = {
+          readinessPct: 0,
+          endurancePct: 0,
+          speedPct: 0,
+          statusLabel: 'Belum Ada Sesi',
+          statusTone: 'amber',
+          estFinishSec: 0,
+          benchmarkText: 'Tambahkan sesi lari di Kelola Data',
+        };
+        return {
+          longestRun: 0,
+          totalDistance: 0,
+          bestPaceQualified: 0,
+          categories: {
+            fiveK: { ...emptyCat, key: '5K', title: '5K FUN / ROAD RACE', distanceKm: 5, weightLabel: '55% Kuat • 45% Cepat' },
+            tenK: { ...emptyCat, key: '10K', title: '10K ENDURANCE', distanceKm: 10, weightLabel: '70% Kuat • 30% Cepat' },
+            hm21K: { ...emptyCat, key: '21.1K', title: '21.1K HALF MARATHON', distanceKm: 21.1, weightLabel: '80% Kuat • 20% Cepat' },
+          },
+          strengthBadge: 'Belum Ada Data Sesi',
+          speedBadge: 'Menunggu Pace Tercatat',
+          verdictSentence: `Profil ${profile?.name || 'Pelari'} (${weightKg} kg • ${footProfile}) siap menerima sesi lari pertama. Tambahkan sesi di menu Kelola Data untuk mengaktifkan kalkulasi kesiapan 5K, 10K, dan 21.1K.`,
+        };
+      }
+
+      const longestRun = sessions.reduce((max, s) => (s.distanceKm > max ? s.distanceKm : max), 0);
+      const totalDistance = sessions.reduce((sum, s) => sum + s.distanceKm, 0);
+      const count45Plus = sessions.filter((s) => s.distanceKm >= 4.5).length;
+
+      const runs35 = sessions.filter((s) => s.distanceKm >= 3.5);
+      const runs45 = sessions.filter((s) => s.distanceKm >= 4.5);
+      const runs50 = sessions.filter((s) => s.distanceKm >= 5.0);
+
+      const bestPaceAll = sessions.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity);
+      const bestPace35 = runs35.length ? runs35.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity) : bestPaceAll + 15;
+      const bestPace45 = runs45.length ? runs45.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity) : bestPace35 + 12;
+      const bestPace50 = runs50.length ? runs50.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity) : bestPace45 + 10;
+
+      // Faktor penyesuaian ringan berdasarkan kondisi kaki sesi terakhir & profil kaki
+      const latestSession = sessions[sessions.length - 1];
+      let cautionPenalty = 0;
+      if (latestSession.bodyStatus === 'Perlu Recovery') cautionPenalty += 4;
+      else if (latestSession.bodyStatus === 'Sensitif Ringan') cautionPenalty += 2;
+
+      // Sedikit koreksi konservatif untuk jarak jauh bila Flat Feet / High Arch
+      const footLongPenalty =
+        footProfile.includes('Flat Feet') || footProfile.includes('High Arch') ? 2 : 0;
+
+      // 5K (55% Endurance + 45% Speed)
+      const end5K = Math.round(
+        clampScore((longestRun / 5.5) * 100) * 0.6 + clampScore((count45Plus / 4) * 100) * 0.4
+      );
+      const speed5K =
+        bestPace35 >= 390
+          ? interpolateScore(bestPace35, 450, 390, 65, 92)
+          : interpolateScore(bestPace35, 390, 360, 92, 100);
+      const ready5K = clampScore(Math.round(end5K * 0.55 + speed5K * 0.45 - cautionPenalty));
+
+      // 10K (70% Endurance + 30% Speed)
+      const end10K = Math.round(
+        clampScore((longestRun / 8.5) * 100) * 0.65 + clampScore((totalDistance / 45) * 100) * 0.35
+      );
+      const speed10K =
+        bestPace45 >= 400
+          ? interpolateScore(bestPace45, 450, 400, 65, 90)
+          : interpolateScore(bestPace45, 400, 370, 90, 100);
+      const ready10K = clampScore(
+        Math.round(end10K * 0.7 + speed10K * 0.3 - cautionPenalty - Math.floor(footLongPenalty / 2))
+      );
+
+      // 21.1K Half Marathon (80% Endurance + 20% Speed)
+      const endHM = Math.round(
+        clampScore((longestRun / 16.5) * 100) * 0.65 + clampScore((totalDistance / 110) * 100) * 0.35
+      );
+      const speedHM =
+        bestPace50 >= 405
+          ? interpolateScore(bestPace50, 450, 405, 70, 92)
+          : interpolateScore(bestPace50, 405, 375, 92, 100);
+      const readyHM = clampScore(Math.round(endHM * 0.8 + speedHM * 0.2 - cautionPenalty - footLongPenalty));
+
+      // Estimasi Riegel
+      const refDist = runs45.length ? Math.max(...runs45.map((r) => r.distanceKm)) : longestRun;
+      const refTimeSec = bestPace45 * refDist;
+      const riegel5K = Math.round(refTimeSec * Math.pow(5 / refDist, 1.06));
+      const riegel10K = Math.round(refTimeSec * Math.pow(10 / refDist, 1.075));
+      const riegelHM = Math.round(refTimeSec * Math.pow(21.1 / refDist, 1.1));
+
+      function getStatusMeta(score) {
+        if (score >= 82) return { statusLabel: 'Siap Race', statusTone: 'sage' };
+        if (score >= 55) return { statusLabel: 'On Track', statusTone: 'amber' };
+        return { statusLabel: 'Membangun Base', statusTone: 'terracotta' };
+      }
+
+      const strengthBadge =
+        longestRun >= 12
+          ? `Kuat Jarak Menengah-Jauh (Longest ${longestRun.toFixed(2)} km)`
+          : longestRun >= 5.5
+          ? `Kuat di 5K • Base 10K Bertumbuh (Longest ${longestRun.toFixed(2)} km)`
+          : `Fondasi Awal Terbentuk (Longest ${longestRun.toFixed(2)} km)`;
+
+      const speedBadge =
+        bestPace35 <= 405
+          ? `Ritme Cepat Terjaga (Best ${formatPace(bestPace35)})`
+          : bestPace35 <= 435
+          ? `Steady Pace Nyaman (${formatPace(bestPace35)})`
+          : `Easy Pace Santai (${formatPace(bestPace35)})`;
+
+      const statusNote =
+        cautionPenalty > 0
+          ? ` Penyesuaian -${cautionPenalty}% karena status sesi terakhir (${latestSession.bodyStatus}).`
+          : ` Profil ${weightKg} kg • ${footProfile} terkalibrasi.`;
+
+      const verdictSentence = `${
+        ready5K >= 82 ? 'Kuat & siap untuk event 5K' : 'Kesiapan 5K terus bertumbuh'
+      }, fondasi 10K berada di ${ready10K}%, dan 21.1K Half Marathon di ${readyHM}% sebagai acuan endurance bertahap.${statusNote}`;
+
+      return {
+        longestRun,
+        totalDistance,
+        bestPaceQualified: bestPace35,
+        categories: {
+          fiveK: {
+            key: '5K',
+            title: '5K FUN / ROAD RACE',
+            distanceKm: 5,
+            readinessPct: ready5K,
+            endurancePct: end5K,
+            speedPct: speed5K,
+            weightLabel: '55% Kuat • 45% Cepat',
+            benchmarkText: `Longest ${longestRun.toFixed(2)} / 5.5 km • ${count45Plus}/4 sesi ≥4.5 km`,
+            estFinishSec: riegel5K,
+            ...getStatusMeta(ready5K),
+          },
+          tenK: {
+            key: '10K',
+            title: '10K ENDURANCE',
+            distanceKm: 10,
+            readinessPct: ready10K,
+            endurancePct: end10K,
+            speedPct: speed10K,
+            weightLabel: '70% Kuat • 30% Cepat',
+            benchmarkText: `Longest ${longestRun.toFixed(2)} / 8.5 km • Vol ${totalDistance.toFixed(1)} / 45 km`,
+            estFinishSec: riegel10K,
+            ...getStatusMeta(ready10K),
+          },
+          hm21K: {
+            key: '21.1K',
+            title: '21.1K HALF MARATHON',
+            distanceKm: 21.1,
+            readinessPct: readyHM,
+            endurancePct: endHM,
+            speedPct: speedHM,
+            weightLabel: '80% Kuat • 20% Cepat',
+            benchmarkText: `Longest ${longestRun.toFixed(2)} / 16.5 km • Vol ${totalDistance.toFixed(1)} / 110 km`,
+            estFinishSec: riegelHM,
+            ...getStatusMeta(readyHM),
+          },
+        },
+        strengthBadge,
+        speedBadge,
+        verdictSentence,
+      };
+    }
+
+    function computeLinearRegression(values) {
+      const n = values.length;
+      if (n === 0) return [];
+      if (n === 1) return [values[0]];
+
+      let sumX = 0;
+      let sumY = 0;
+      let sumXY = 0;
+      let sumXX = 0;
+
+      for (let i = 0; i < n; i++) {
+        sumX += i;
+        sumY += values[i];
+        sumXY += i * values[i];
+        sumXX += i * i;
+      }
+
+      const denom = n * sumXX - sumX * sumX;
+      if (denom === 0) return values.map(() => sumY / n);
+
+      const slope = (n * sumXY - sumX * sumY) / denom;
+      const intercept = (sumY - slope * sumX) / n;
+      return values.map((_, i) => Number((intercept + slope * i).toFixed(2)));
+    }
+
+    function getFilteredSessions() {
+      const sessions = getActiveSessions();
+      return sessions.filter((s) => {
+        const focusOk = appState.focusFilter === 'ALL' || s.focus === appState.focusFilter;
+        const locOk = appState.locationFilter === 'ALL' || s.location === appState.locationFilter;
+        return focusOk && locOk;
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 4. NAVIGASI 4 TAMPILAN (SAMPUL 1, SAMPUL 2, ANALISA, KELOLA DATA)
+     * =========================================================================
+     */
+    function setActiveView(viewName) {
+      appState.activeView = viewName;
+      try {
+        localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
+      } catch (e) {
+        // Abaikan jika diblokir
+      }
+
+      const isCover1 = viewName === 'COVER_1';
+      document.getElementById('viewCover1').classList.toggle('hidden', !isCover1);
+      document.getElementById('viewCover2').classList.toggle('hidden', viewName !== 'COVER_2');
+      document.getElementById('viewAnalytics').classList.toggle('hidden', viewName !== 'ANALYTICS');
+      document.getElementById('viewManager').classList.toggle('hidden', viewName !== 'MANAGER');
+
+      // Sembunyikan navbar atas, bottom nav mobile, dan footer saat di Sampul Utama agar bersih ala splash screen sosmed
+      document.getElementById('topAppNavbar').classList.toggle('hidden', isCover1);
+      document.getElementById('mobileBottomNavbar').classList.toggle('hidden', isCover1);
+      document.getElementById('mainAppFooter').classList.toggle('hidden', isCover1);
+
+      const mainShell = document.getElementById('mainAppShell');
+      const bodyEl = document.body;
+      if (isCover1) {
+        mainShell.className = 'max-w-7xl mx-auto px-4 pt-3';
+        bodyEl.classList.remove('pb-24', 'sm:pb-12');
+      } else {
+        mainShell.className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6';
+        bodyEl.classList.add('pb-24', 'sm:pb-12');
+      }
+
+      const prof = getActiveProfile();
+      const subtitleEl = document.getElementById('navActiveUserSubtitle');
+      const switchBtn = document.getElementById('navSwitchAccountBtn');
+
+      if (isCover1) {
+        subtitleEl.textContent = 'Sampul Utama • Masuk / Daftar Profil Sosial';
+        switchBtn.classList.add('hidden');
+      } else {
+        subtitleEl.textContent = `${prof ? prof.name : 'Pelari'} • ${prof ? prof.weightKg : 55} kg • ${prof ? prof.footProfile : ''}`;
+        switchBtn.classList.remove('hidden');
+        switchBtn.classList.add('inline-flex');
+      }
+
+      document.querySelectorAll('.nav-pill').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-view') === viewName;
+        if (btn.closest('#desktopNavPills')) {
+          btn.className = isCurrent
+            ? 'nav-pill px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer bg-[#E05A2B] text-white shadow-sm'
+            : 'nav-pill px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-stone-700 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-700/70';
+        } else {
+          btn.className = isCurrent
+            ? 'nav-pill flex-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer bg-[#E05A2B] text-white'
+            : 'nav-pill flex-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-stone-700 dark:text-stone-300';
+        }
+      });
+
+      if (isCover1) {
+        renderCover1View();
+      } else if (viewName === 'COVER_2') {
+        renderCover2View();
+      } else if (viewName === 'ANALYTICS') {
+        renderAnalyticsView();
+      } else if (viewName === 'MANAGER') {
+        renderManagerView();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function loginToProfile(profileId, goToCover2 = true) {
+      const target = appState.profiles.find((p) => p.id === profileId);
+      if (!target) return;
+      appState.activeProfileId = target.id;
+      appState.focusFilter = 'ALL';
+      appState.locationFilter = 'ALL';
+      saveProfilesToStorage();
+      closeAuthDrawer();
+      showToast(`Masuk sebagai ${target.name} (${target.weightKg} kg • ${target.footProfile}).`);
+      if (goToCover2) {
+        setActiveView('COVER_2');
+      } else {
+        renderCover1View();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. RENDER SAMPUL 1 (MINIMAL SPLASH & INTERACTIVE AUTH DRAWER)
+     * =========================================================================
+     */
+    function openAuthDrawer(mode = 'LOGIN') {
+      const card = document.getElementById('authCardContainer');
+      const actionBtns = document.getElementById('cover1ActionButtons');
+      card.classList.remove('hidden');
+      actionBtns.classList.add('hidden');
+      switchAuthTab(mode);
+    }
+
+    function closeAuthDrawer() {
+      const card = document.getElementById('authCardContainer');
+      const actionBtns = document.getElementById('cover1ActionButtons');
+      if (card) card.classList.add('hidden');
+      if (actionBtns) actionBtns.classList.remove('hidden');
+      const loginErr = document.getElementById('loginErrorMsg');
+      const regErr = document.getElementById('registerErrorMsg');
+      if (loginErr) loginErr.classList.add('hidden');
+      if (regErr) regErr.classList.add('hidden');
+    }
+
+    function switchAuthTab(mode) {
+      const isLogin = mode === 'LOGIN';
+      const tabLogin = document.getElementById('tabLoginBtn');
+      const tabRegister = document.getElementById('tabRegisterBtn');
+      const loginPanel = document.getElementById('loginPanel');
+      const registerForm = document.getElementById('registerForm');
+
+      loginPanel.classList.toggle('hidden', !isLogin);
+      registerForm.classList.toggle('hidden', isLogin);
+
+      tabLogin.setAttribute('aria-selected', String(isLogin));
+      tabRegister.setAttribute('aria-selected', String(!isLogin));
+
+      tabLogin.className = isLogin
+        ? 'py-1.5 px-3.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1C1917] text-[#FAF8F5] dark:bg-[#FAF8F5] dark:text-[#1C1917]'
+        : 'py-1.5 px-3.5 rounded-lg text-xs font-bold transition cursor-pointer text-[#6B665F] dark:text-stone-400 hover:text-[#1C1917] dark:hover:text-white';
+
+      tabRegister.className = !isLogin
+        ? 'py-1.5 px-3.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1C1917] text-[#FAF8F5] dark:bg-[#FAF8F5] dark:text-[#1C1917]'
+        : 'py-1.5 px-3.5 rounded-lg text-xs font-bold transition cursor-pointer text-[#6B665F] dark:text-stone-400 hover:text-[#1C1917] dark:hover:text-white';
+    }
+
+    function renderCover1View() {
+      const quickRow = document.getElementById('cover1QuickProfilesRow');
+      if (quickRow) {
+        if (appState.profiles.length > 0) {
+          quickRow.innerHTML = appState.profiles
+            .slice(0, 3)
+            .map((prof) => {
+              const firstName = prof.name.split(' ')[0];
+              return `
+                <button
+                  type="button"
+                  data-quick-login="${prof.id}"
+                  class="quick-pill-login px-2.5 py-1 rounded-full text-[11px] font-mono-num font-medium bg-stone-200/70 hover:bg-stone-300/80 dark:bg-stone-800/80 dark:hover:bg-stone-700 text-[#6B665F] dark:text-stone-300 transition cursor-pointer"
+                >
+                  ${firstName} • ${prof.weightKg}kg
+                </button>
+              `;
+            })
+            .join('');
+
+          quickRow.querySelectorAll('.quick-pill-login').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              loginToProfile(btn.getAttribute('data-quick-login'), true);
+            });
+          });
+        } else {
+          quickRow.innerHTML = '';
+        }
+      }
+
+      const grid = document.getElementById('savedProfilesGrid');
+      if (!grid) return;
+
+      if (!appState.profiles.length) {
+        grid.innerHTML = `
+          <div class="p-3 rounded-xl border border-dashed border-[#E7E3DC] dark:border-stone-700 text-xs text-[#6B665F] dark:text-stone-400 text-center">
+            Belum ada akun. Pilih tab <strong>Register</strong> untuk membuat profil baru.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = appState.profiles
+        .map((prof) => {
+          const isCurrent = prof.id === appState.activeProfileId;
+          const totalKm = (prof.sessions || []).reduce((acc, s) => acc + s.distanceKm, 0);
+          const initials = prof.name
+            .split(' ')
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w) => w[0].toUpperCase())
+            .join('');
+
+          return `
+            <button
+              type="button"
+              data-login-profile="${prof.id}"
+              class="login-profile-btn w-full text-left p-3 rounded-2xl border ${
+                isCurrent
+                  ? 'border-[#E05A2B] bg-[#E05A2B]/8 dark:bg-[#E05A2B]/12'
+                  : 'border-[#E7E3DC] dark:border-stone-800 bg-[#FAF8F5]/70 dark:bg-stone-900/60 hover:border-[#E05A2B]/60'
+              } flex items-center justify-between gap-2.5 transition cursor-pointer"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full bg-[#1C1917] dark:bg-stone-800 text-[#FAF8F5] font-display-kalcer font-bold text-xs flex items-center justify-center shrink-0 border border-[#E05A2B]/40">
+                  ${initials || 'KR'}
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-xs sm:text-sm text-[#1C1917] dark:text-white truncate">${prof.name}</span>
+                    ${
+                      isCurrent
+                        ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-mono-num font-bold bg-[#E05A2B] text-white shrink-0">AKTIF</span>'
+                        : ''
+                    }
+                  </div>
+                  <p class="text-[11px] font-mono-num text-[#6B665F] dark:text-stone-400 truncate">
+                    ${prof.weightKg} kg • ${prof.footProfile} • ${totalKm.toFixed(1)} km
+                  </p>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-[#E05A2B] shrink-0">→</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('.login-profile-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          loginToProfile(btn.getAttribute('data-login-profile'), true);
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 6. RENDER SAMPUL 2 (KALCER RUN HOME + READY TO EVENT)
+     * =========================================================================
+     */
+    function getToneBadgeClasses(tone) {
+      if (tone === 'sage') {
+        return {
+          pill: 'bg-[#2D6A4F]/15 text-[#2D6A4F] dark:bg-emerald-500/20 dark:text-emerald-300 border-[#2D6A4F]/30',
+          ring: '#2D6A4F',
+        };
+      }
+      if (tone === 'amber') {
+        return {
+          pill: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+          ring: '#D97706',
+        };
+      }
+      return {
+        pill: 'bg-[#E05A2B]/15 text-[#E05A2B] dark:text-[#F6936F] border-[#E05A2B]/30',
+        ring: '#E05A2B',
+      };
+    }
+
+    function renderReadinessCardHtml(cat) {
+      const tone = getToneBadgeClasses(cat.statusTone);
+      const radius = 26;
+      const circumference = 2 * Math.PI * radius;
+      const dashOffset = circumference - (cat.readinessPct / 100) * circumference;
+
+      return `
+        <article class="rounded-2xl border border-[#E7E3DC] dark:border-stone-800 bg-[#FAF8F5]/80 dark:bg-stone-900/60 p-4 sm:p-5 flex flex-col justify-between space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <span class="text-[11px] font-mono-num font-bold tracking-wider uppercase text-[#6B665F] dark:text-stone-400 block">
+                ${cat.title}
+              </span>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${tone.pill}">
+                ${cat.statusLabel}
+              </span>
+              <p class="text-[11px] font-mono-num text-[#6B665F] dark:text-stone-400 pt-0.5">
+                ${cat.weightLabel}
+              </p>
+            </div>
+
+            <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+              <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="${radius}" fill="none" stroke="currentColor" stroke-width="5.5" class="text-stone-200 dark:text-stone-800" />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="${radius}"
+                  fill="none"
+                  stroke="${tone.ring}"
+                  stroke-width="5.5"
+                  stroke-linecap="round"
+                  stroke-dasharray="${circumference.toFixed(1)}"
+                  stroke-dashoffset="${dashOffset.toFixed(1)}"
+                />
+              </svg>
+              <span class="absolute font-mono-num text-sm font-extrabold text-[#1C1917] dark:text-[#FAF8F5]">
+                ${cat.readinessPct}%
+              </span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold mb-1">
+                <span class="text-[#1C1917] dark:text-stone-200">Ketahanan (Endurance)</span>
+                <span class="font-mono-num font-bold text-[#2D6A4F] dark:text-emerald-400">${cat.endurancePct}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+                <div class="h-full rounded-full bg-[#2D6A4F] dark:bg-emerald-400" style="width: ${cat.endurancePct}%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold mb-1">
+                <span class="text-[#1C1917] dark:text-stone-200">Kecepatan (Speed)</span>
+                <span class="font-mono-num font-bold text-[#E05A2B]">${cat.speedPct}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+                <div class="h-full rounded-full bg-[#E05A2B]" style="width: ${cat.speedPct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-[#E7E3DC] dark:border-stone-800 flex items-center justify-between gap-2 text-[11px] font-mono-num">
+            <span class="text-[#6B665F] dark:text-stone-400 truncate">${cat.benchmarkText}</span>
+            <span class="font-bold text-[#1C1917] dark:text-[#FAF8F5] shrink-0">
+              Est. ${cat.estFinishSec > 0 ? formatDurationHMS(cat.estFinishSec) : '--:--:--'}
+            </span>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderCover2View() {
+      const prof = getActiveProfile();
+      const sessions = getActiveSessions();
+      const name = prof ? prof.name : 'Pelari Kalcer';
+      const weightKg = prof ? prof.weightKg : 55;
+      const footProfile = prof ? prof.footProfile : 'Netral / Normal';
+      const footNotes = prof?.footNotes || '';
+
+      document.getElementById('cover2Greeting').textContent = `Halo, ${name}! Siap jaga ritme & kewarasan hari ini?`;
+      document.getElementById('cover2FootPill').textContent = `${weightKg} kg • ${footProfile}`;
+
+      document.getElementById('cover2ProfileStrip').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full font-mono-num font-bold bg-[#2D6A4F]/15 text-[#2D6A4F] dark:text-emerald-300">
+            AKUN AKTIF: ${name}
+          </span>
+          <span class="font-mono-num text-[#6B665F] dark:text-stone-400">
+            Berat: <strong>${weightKg} kg</strong> • Kaki: <strong>${footProfile}</strong>
+          </span>
+          ${
+            footNotes
+              ? `<span class="text-[#6B665F] dark:text-stone-400 hidden md:inline">• "${footNotes}"</span>`
+              : ''
+          }
+        </div>
+        <button
+          id="cover2SwitchAccountBtn"
+          type="button"
+          class="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-[#1C1917] dark:text-stone-200 transition cursor-pointer shrink-0"
+        >
+          ← Ganti Akun (Sampul Utama)
+        </button>
+      `;
+
+      document.getElementById('cover2SwitchAccountBtn').addEventListener('click', () => {
+        setActiveView('COVER_1');
+      });
+
+      const totalDist = sessions.reduce((acc, s) => acc + s.distanceKm, 0);
+      const longestRun = sessions.reduce((max, s) => (s.distanceKm > max ? s.distanceKm : max), 0);
+      const runs3Plus = sessions.filter((s) => s.distanceKm >= 3);
+      const bestPace = runs3Plus.length
+        ? runs3Plus.reduce((min, s) => (s.paceSecPerKm < min ? s.paceSecPerKm : min), Infinity)
+        : sessions.length
+        ? sessions.reduce((min, s) => (s.paceSecPerKm < min ? s.paceSecPerKm : min), Infinity)
+        : 0;
+
+      document.getElementById('cover2QuickStats').innerHTML = `
+        <div class="rounded-xl bg-stone-900/80 border border-stone-800 p-3">
+          <span class="text-[10px] font-mono-num uppercase text-stone-400 block">Total Jarak</span>
+          <span class="font-mono-num font-bold text-base sm:text-lg text-[#FAF8F5]">${totalDist.toFixed(2)} km</span>
+        </div>
+        <div class="rounded-xl bg-stone-900/80 border border-stone-800 p-3">
+          <span class="text-[10px] font-mono-num uppercase text-stone-400 block">Longest Run</span>
+          <span class="font-mono-num font-bold text-base sm:text-lg text-amber-400">${longestRun.toFixed(2)} km</span>
+        </div>
+        <div class="rounded-xl bg-stone-900/80 border border-stone-800 p-3">
+          <span class="text-[10px] font-mono-num uppercase text-stone-400 block">Best Pace (3K+)</span>
+          <span class="font-mono-num font-bold text-base sm:text-lg text-emerald-400">${formatPace(bestPace)}</span>
+        </div>
+        <div class="rounded-xl bg-stone-900/80 border border-stone-800 p-3">
+          <span class="text-[10px] font-mono-num uppercase text-stone-400 block">Sesi Tercatat</span>
+          <span class="font-mono-num font-bold text-base sm:text-lg text-[#F6936F]">${sessions.length} Sesi</span>
+        </div>
+      `;
+
+      const readiness = computeEventReadiness(sessions, prof);
+      const { fiveK, tenK, hm21K } = readiness.categories;
+
+      document.getElementById('cover2ReadyToEventCards').innerHTML = [fiveK, tenK, hm21K]
+        .map((cat) => renderReadinessCardHtml(cat))
+        .join('');
+
+      document.getElementById('cover2StrengthSpeedVerdict').innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono-num font-bold uppercase tracking-wider text-[#E05A2B]">
+                KESIMPULAN KUAT &amp; CEPAT
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#2D6A4F]/15 text-[#2D6A4F] dark:text-emerald-300">
+                💪 ${readiness.strengthBadge}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E05A2B]/15 text-[#E05A2B] dark:text-[#F6936F]">
+                ⚡ ${readiness.speedBadge}
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-[#1C1917] dark:text-stone-200 leading-relaxed">
+              ${readiness.verdictSentence}
+            </p>
+          </div>
+          <span class="text-xs font-bold text-[#E05A2B] shrink-0">
+            Detail Grafik &amp; Simulator →
+          </span>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 7. RENDER WORKSPACE ANALISA (CHARTS, SIMULATOR, FILTER & LOG)
+     * =========================================================================
+     */
+    function renderFilterButtons() {
+      const focusContainer = document.getElementById('focusFilterGroup');
+      const locContainer = document.getElementById('locationFilterGroup');
+      if (!focusContainer || !locContainer) return;
+
+      const sessions = getActiveSessions();
+      const uniqueFocuses = Array.from(new Set(sessions.map((s) => s.focus).filter(Boolean)));
+      if (appState.focusFilter !== 'ALL' && !uniqueFocuses.includes(appState.focusFilter)) {
+        appState.focusFilter = 'ALL';
+      }
+
+      focusContainer.innerHTML = ['ALL', ...uniqueFocuses]
+        .map((f) => {
+          const active = appState.focusFilter === f;
+          const label = f === 'ALL' ? 'Semua Fokus' : f;
+          const cls = active
+            ? 'focus-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-[#E05A2B] text-white'
+            : 'focus-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-700 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-stone-700/60';
+          return `<button type="button" data-focus="${f}" class="${cls}">${label}</button>`;
+        })
+        .join('');
+
+      focusContainer.querySelectorAll('.focus-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.focusFilter = btn.getAttribute('data-focus');
+          renderAnalyticsView();
+        });
+      });
+
+      const uniqueLocs = Array.from(new Set(sessions.map((s) => s.location).filter(Boolean)));
+      if (appState.locationFilter !== 'ALL' && !uniqueLocs.includes(appState.locationFilter)) {
+        appState.locationFilter = 'ALL';
+      }
+
+      locContainer.innerHTML = ['ALL', ...uniqueLocs]
+        .map((loc) => {
+          const active = appState.locationFilter === loc;
+          const label = loc === 'ALL' ? 'Semua Lokasi' : loc;
+          const cls = active
+            ? 'loc-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-[#1C1917] text-[#FAF8F5] dark:bg-[#FAF8F5] dark:text-[#1C1917]'
+            : 'loc-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-700 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-stone-700/60';
+          return `<button type="button" data-loc="${loc}" class="${cls}">${label}</button>`;
+        })
+        .join('');
+
+      locContainer.querySelectorAll('.loc-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.locationFilter = btn.getAttribute('data-loc');
+          renderAnalyticsView();
+        });
+      });
+    }
+
+    function renderAnalyticsView() {
+      renderFilterButtons();
+      const prof = getActiveProfile();
+      const all = getActiveSessions();
+      const filtered = getFilteredSessions();
+      const weightKg = prof ? prof.weightKg : 55;
+
+      document.getElementById('analyticsProfileTag').textContent =
+        `READY TO EVENT • ${prof ? prof.name.toUpperCase() : 'PELARI'} (${weightKg} KG • ${prof ? prof.footProfile : ''})`;
+
+      const readiness = computeEventReadiness(all, prof);
+      const { fiveK, tenK, hm21K } = readiness.categories;
+      document.getElementById('analyticsReadinessBreakdown').innerHTML = [fiveK, tenK, hm21K]
+        .map((cat) => renderReadinessCardHtml(cat))
+        .join('');
+
+      document.getElementById('analyticsVerdictBox').innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono-num font-bold uppercase text-[#E05A2B]">VERDICT KESIAPAN:</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#2D6A4F]/15 text-[#2D6A4F] dark:text-emerald-300">
+              ${readiness.strengthBadge}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E05A2B]/15 text-[#E05A2B] dark:text-[#F6936F]">
+              ${readiness.speedBadge}
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#1C1917] dark:text-stone-200 leading-relaxed">
+            ${readiness.verdictSentence}
+          </p>
+        </div>
+      `;
+
+      const totalDist = all.reduce((a, s) => a + s.distanceKm, 0);
+      const totalDur = all.reduce((a, s) => a + s.durationSec, 0);
+      const totalCal = all.reduce((a, s) => a + s.calories, 0);
+      const runs3Plus = all.filter((s) => s.distanceKm >= 3);
+      const bestPace3K = runs3Plus.length
+        ? runs3Plus.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity)
+        : all.length
+        ? all.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity)
+        : 0;
+      const longestRun = all.reduce((m, s) => (s.distanceKm > m ? s.distanceKm : m), 0);
+      const avgCalPerKm = totalDist > 0 ? totalCal / totalDist : 0;
+
+      document.getElementById('analyticsKpiGrid').innerHTML = `
+        <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B665F] dark:text-stone-400">Total Jarak Akumulatif</p>
+          <p class="mt-1.5 text-2xl font-extrabold font-mono-num text-[#1C1917] dark:text-white">${totalDist.toFixed(2)} <span class="text-xs font-semibold text-[#6B665F]">km</span></p>
+          <p class="mt-1 text-xs text-[#6B665F] dark:text-stone-400">${all.length} sesi • Durasi ${formatDurationHMS(totalDur)}</p>
+        </div>
+
+        <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B665F] dark:text-stone-400">Best Pace (Sesi ≥ 3 km)</p>
+          <p class="mt-1.5 text-2xl font-extrabold font-mono-num text-[#2D6A4F] dark:text-emerald-400">${formatPace(bestPace3K)}</p>
+          <p class="mt-1 text-xs text-[#6B665F] dark:text-stone-400">Acuan kecepatan terkualifikasi</p>
+        </div>
+
+        <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B665F] dark:text-stone-400">Longest Run</p>
+          <p class="mt-1.5 text-2xl font-extrabold font-mono-num text-[#E05A2B]">${longestRun.toFixed(2)} <span class="text-xs font-semibold text-[#6B665F]">km</span></p>
+          <p class="mt-1 text-xs text-[#6B665F] dark:text-stone-400">Rekor daya tahan satu sesi</p>
+        </div>
+
+        <div class="bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B665F] dark:text-stone-400">Rata-Rata Kalori/km</p>
+          <p class="mt-1.5 text-2xl font-extrabold font-mono-num text-[#1C1917] dark:text-white">${avgCalPerKm.toFixed(1)} <span class="text-xs font-semibold text-[#6B665F]">kcal/km</span></p>
+          <p class="mt-1 text-xs text-[#6B665F] dark:text-stone-400">Total ${totalCal} kcal (profil ${weightKg} kg)</p>
+        </div>
+      `;
+
+      renderCharts(filtered);
+      renderEventSimulator();
+
+      document.getElementById('analyticsSessionCountBadge').textContent = `${filtered.length} sesi ditampilkan`;
+      const cardsEl = document.getElementById('analyticsChronologicalCards');
+      if (filtered.length === 0) {
+        cardsEl.innerHTML = `
+          <div class="col-span-full p-6 rounded-xl border border-dashed border-[#E7E3DC] dark:border-stone-700 text-center text-xs sm:text-sm text-[#6B665F] dark:text-stone-400">
+            Tidak ada sesi yang cocok dengan filter saat ini.
+          </div>
+        `;
+      } else {
+        cardsEl.innerHTML = filtered
+          .map((s, idx) => {
+            const statusClass =
+              s.bodyStatus === 'Perlu Recovery'
+                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                : s.bodyStatus === 'Sensitif Ringan'
+                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                : 'bg-[#2D6A4F]/15 text-[#2D6A4F] dark:text-emerald-300';
+
+            return `
+              <article class="rounded-2xl border border-[#E7E3DC] dark:border-stone-800 bg-[#FAF8F5]/70 dark:bg-stone-900/50 p-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-[#E05A2B]/15 text-[#E05A2B]">#${idx + 1}</span>
+                    <span class="font-mono-num text-xs font-bold text-[#1C1917] dark:text-white">${s.datetime}</span>
+                  </div>
+                  <span class="text-xs font-semibold text-[#6B665F] dark:text-stone-400">${s.location}</span>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 pt-1 text-xs font-mono-num">
+                  <div class="p-2 rounded-lg bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800">
+                    <span class="text-[10px] text-[#6B665F] block">Jarak</span>
+                    <strong class="text-[#1C1917] dark:text-white">${s.distanceKm.toFixed(2)} km</strong>
+                  </div>
+                  <div class="p-2 rounded-lg bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800">
+                    <span class="text-[10px] text-[#6B665F] block">Durasi</span>
+                    <strong class="text-[#1C1917] dark:text-white">${formatDurationHMS(s.durationSec)}</strong>
+                  </div>
+                  <div class="p-2 rounded-lg bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800">
+                    <span class="text-[10px] text-[#6B665F] block">Pace</span>
+                    <strong class="text-[#E05A2B]">${formatPace(s.paceSecPerKm)}</strong>
+                  </div>
+                  <div class="p-2 rounded-lg bg-white dark:bg-[#1C1917] border border-[#E7E3DC] dark:border-stone-800">
+                    <span class="text-[10px] text-[#6B665F] block">Kalori</span>
+                    <strong class="text-[#1C1917] dark:text-white">${s.calories} kcal</strong>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200/80 dark:bg-stone-800 text-[#1C1917] dark:text-stone-200">
+                    ${s.focus}
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                    RPE ${s.rpe}/10
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusClass}">
+                    ${s.bodyStatus}
+                  </span>
+                </div>
+
+                ${s.notes ? `<p class="text-xs text-[#6B665F] dark:text-stone-300 leading-relaxed">${s.notes}</p>` : ''}
+              </article>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    function renderCharts(filtered) {
+      const c1 = document.getElementById('paceDistanceChart');
+      const c2 = document.getElementById('effortCaloriesChart');
+      if (!c1 || !c2 || typeof Chart === 'undefined') return;
+
+      if (paceDistanceChart) {
+        paceDistanceChart.destroy();
+        paceDistanceChart = null;
+      }
+      if (effortCaloriesChart) {
+        effortCaloriesChart.destroy();
+        effortCaloriesChart = null;
+      }
+      if (filtered.length === 0) return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(168, 162, 158, 0.14)' : 'rgba(28, 25, 23, 0.08)';
+      const tickColor = isDark ? '#D6D3D1' : '#6B665F';
+      const legendColor = isDark ? '#FAF8F5' : '#1C1917';
+
+      const labels = filtered.map((s, idx) => `#${idx + 1} (${s.datetime.slice(5, 10)})`);
+      const paceMins = filtered.map((s) => Number((s.paceSecPerKm / 60).toFixed(2)));
+      const distVals = filtered.map((s) => s.distanceKm);
+      const trendMins = computeLinearRegression(paceMins);
+
+      const yMinPace = Math.max(4.0, Number((Math.min(...paceMins) - 0.3).toFixed(1)));
+      const yMaxPace = Number((Math.max(...paceMins) + 0.3).toFixed(1));
+
+      paceDistanceChart = new Chart(c1.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Jarak (km)',
+              data: distVals,
+              yAxisID: 'yDist',
+              backgroundColor: isDark ? 'rgba(45, 106, 79, 0.38)' : 'rgba(45, 106, 79, 0.22)',
+              borderColor: '#2D6A4F',
+              borderWidth: 1.5,
+              borderRadius: 7,
+              order: 3,
+            },
+            {
+              type: 'line',
+              label: 'Pace (menit/km)',
+              data: paceMins,
+              yAxisID: 'yPace',
+              borderColor: '#E05A2B',
+              backgroundColor: '#E05A2B',
+              borderWidth: 3,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#E05A2B',
+              pointBorderWidth: 2.5,
+              tension: 0.25,
+              order: 1,
+            },
+            {
+              type: 'line',
+              label: 'Tren Pace',
+              data: trendMins,
+              yAxisID: 'yPace',
+              borderColor: '#D97706',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              fill: false,
+              order: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: legendColor, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const s = filtered[ctx.dataIndex];
+                  if (ctx.dataset.yAxisID === 'yDist') return ` Jarak: ${s.distanceKm.toFixed(2)} km (${s.focus})`;
+                  if (ctx.dataset.label === 'Tren Pace') return ` Tren: ${formatPace(ctx.parsed.y * 60)}`;
+                  return ` Pace: ${formatPace(s.paceSecPerKm)}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10, weight: '600' } } },
+            yPace: {
+              type: 'linear',
+              position: 'left',
+              reverse: true,
+              min: yMinPace,
+              max: yMaxPace,
+              grid: { color: gridColor },
+              ticks: {
+                color: tickColor,
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: (v) => {
+                  const totalSec = Math.round(Number(v) * 60);
+                  const m = Math.floor(totalSec / 60);
+                  const s = totalSec % 60;
+                  return `${m}'${String(s).padStart(2, '0')}"`;
+                },
+              },
+            },
+            yDist: {
+              type: 'linear',
+              position: 'right',
+              min: 0,
+              max: Math.max(7, Math.ceil(Math.max(...distVals) + 1)),
+              grid: { drawOnChartArea: false },
+              ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 }, callback: (v) => `${v} km` },
+            },
+          },
+        },
+      });
+
+      const rpeVals = filtered.map((s) => s.rpe);
+      const effVals = filtered.map((s) => Number((s.calories / s.distanceKm).toFixed(1)));
+      const minEff = Math.max(25, Math.floor(Math.min(...effVals) - 8));
+      const maxEff = Math.ceil(Math.max(...effVals) + 8);
+
+      effortCaloriesChart = new Chart(c2.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Effort / RPE (1–10)',
+              data: rpeVals,
+              yAxisID: 'yRpe',
+              backgroundColor: isDark ? 'rgba(217, 119, 6, 0.36)' : 'rgba(217, 119, 6, 0.25)',
+              borderColor: '#D97706',
+              borderWidth: 1.5,
+              borderRadius: 7,
+            },
+            {
+              type: 'line',
+              label: 'Efisiensi Kalori (kcal/km)',
+              data: effVals,
+              yAxisID: 'yEff',
+              borderColor: '#2D6A4F',
+              backgroundColor: '#2D6A4F',
+              borderWidth: 2.5,
+              pointRadius: 5,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#2D6A4F',
+              pointBorderWidth: 2.5,
+              tension: 0.25,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: legendColor, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const s = filtered[ctx.dataIndex];
+                  if (ctx.dataset.yAxisID === 'yRpe') return ` RPE: ${s.rpe}/10 (${s.bodyStatus})`;
+                  return ` Efisiensi: ${ctx.parsed.y} kcal/km (Total ${s.calories} kcal)`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10, weight: '600' } } },
+            yRpe: {
+              type: 'linear',
+              position: 'left',
+              min: 0,
+              max: 10,
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 }, stepSize: 2 },
+            },
+            yEff: {
+              type: 'linear',
+              position: 'right',
+              min: minEff,
+              max: maxEff,
+              grid: { drawOnChartArea: false },
+              ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 }, callback: (v) => `${v} kcal` },
+            },
+          },
+        },
+      });
+    }
+
+    function renderEventSimulator() {
+      const basePaceSec = Number(document.getElementById('simPaceSlider').value);
+      const fadePct = Number(document.getElementById('simFadeSlider').value);
+      appState.targetPaceSec = basePaceSec;
+      appState.simFadePct = fadePct;
+
+      const distKm = Number(appState.simDistanceKm) || 10;
+      const distLabel = distKm === 21.1 ? '21.1K HM' : `${distKm}K`;
+      const effectivePaceSec = basePaceSec * (1 + fadePct / 100);
+      const totalSimSec = effectivePaceSec * distKm;
+
+      document.getElementById('simPaceDisplay').textContent = formatPace(basePaceSec);
+      document.getElementById('simFadeDisplay').textContent = `+${fadePct.toFixed(1)}%`;
+      document.getElementById('simFinishLabel').textContent = `Estimasi Finish ${distLabel}`;
+      document.getElementById('simFinishTimeDisplay').textContent = formatDurationHMS(totalSimSec);
+
+      const prof = getActiveProfile();
+      const all = getActiveSessions();
+      const weightKg = prof ? prof.weightKg : 55;
+      const totalDist = all.reduce((a, s) => a + s.distanceKm, 0);
+      const totalCal = all.reduce((a, s) => a + s.calories, 0);
+      const effPerKm = totalDist > 0 ? totalCal / totalDist : weightKg * 0.99;
+      const estSimCal = Math.round(effPerKm * distKm);
+
+      const runs3Plus = all.filter((s) => s.distanceKm >= 3);
+      const bestPace = runs3Plus.length
+        ? runs3Plus.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity)
+        : all.length
+        ? all.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity)
+        : 405;
+      const deltaSec = Math.round(effectivePaceSec - bestPace);
+
+      document.getElementById('simEffectiveStats').textContent =
+        `Pace Efektif: ${formatPace(effectivePaceSec)} • ~${estSimCal} kcal (${weightKg} kg)`;
+
+      document.getElementById('simPaceDeltaText').textContent =
+        deltaSec === 0
+          ? `Setara Best Pace (${formatPace(bestPace)})`
+          : deltaSec > 0
+          ? `+${deltaSec} dtk/km lebih santai dari Best Pace (${formatPace(bestPace)})`
+          : `${Math.abs(deltaSec)} dtk/km lebih cepat dari Best Pace (${formatPace(bestPace)})`;
+
+      let note = '';
+      if (distKm === 5) {
+        note = 'Untuk 5K, ritme relatif konsisten dengan even split (+0% hingga +2% fade) lebih mudah dijaga.';
+      } else if (distKm === 10) {
+        note = 'Untuk 10K, mulai dengan easy pace agar cadangan tenaga tetap terjaga di kilometer 7–10.';
+      } else {
+        note = 'Untuk 21.1K Half Marathon, bangun endurance secara bertahap dan jaga kewarasan ritme sejak awal.';
+      }
+      document.getElementById('simReadinessNote').textContent = note;
+    }
+
+    /**
+     * =========================================================================
+     * 8. RENDER MANAJER DATA (FORM TAMBAH/EDIT + RPE + KALORI OTOMATIS)
+     * =========================================================================
+     */
+    function renderLocationQuickChips() {
+      const container = document.getElementById('locationQuickChips');
+      if (!container) return;
+
+      const sessions = getActiveSessions();
+      const fromSessions = Array.from(new Set(sessions.map((s) => s.location).filter(Boolean)));
+      const defaults = ['Rute Pagi', 'Jogging Track', 'Loop Kota'];
+      const combined = Array.from(new Set([...fromSessions, ...defaults])).slice(0, 6);
+
+      container.innerHTML = combined
+        .map(
+          (loc) => `
+          <button
+            type="button"
+            data-chip-loc="${loc}"
+            class="loc-chip-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition cursor-pointer"
+          >
+            ${loc}
+          </button>
+        `
+        )
+        .join('');
+
+      container.querySelectorAll('.loc-chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('inputLocation').value = btn.getAttribute('data-chip-loc');
+        });
+      });
+    }
+
+    function updateRpePillSelectorUI(selectedVal) {
+      const rpe = Number(selectedVal) || 6;
+      document.getElementById('inputRpe').value = String(rpe);
+
+      let label = 'Terkontrol';
+      let badgeCls = 'bg-[#2D6A4F]/15 text-[#2D6A4F] dark:text-emerald-300';
+      if (rpe <= 4) {
+        label = 'Santai';
+        badgeCls = 'bg-sky-500/15 text-sky-700 dark:text-sky-300';
+      } else if (rpe >= 9) {
+        label = 'Maksimal';
+        badgeCls = 'bg-rose-500/15 text-rose-700 dark:text-rose-300';
+      } else if (rpe >= 7) {
+        label = 'Keras';
+        badgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+      }
+
+      const badge = document.getElementById('rpeCategoryBadge');
+      badge.textContent = `${rpe}/10 • ${label}`;
+      badge.className = `text-[11px] font-mono-num font-bold px-2 py-0.5 rounded ${badgeCls}`;
+
+      const container = document.getElementById('rpePillSelector');
+      container.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1)
+        .map((num) => {
+          const active = num === rpe;
+          const cls = active
+            ? 'rpe-pill-btn py-2 rounded-lg font-mono-num text-xs font-extrabold bg-[#E05A2B] text-white shadow-sm cursor-pointer'
+            : 'rpe-pill-btn py-2 rounded-lg font-mono-num text-xs font-bold bg-[#FAF8F5] hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-[#E7E3DC] dark:border-stone-700 cursor-pointer';
+          return `<button type="button" data-rpe="${num}" class="${cls}">${num}</button>`;
+        })
+        .join('');
+
+      container.querySelectorAll('.rpe-pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          updateRpePillSelectorUI(Number(btn.getAttribute('data-rpe')));
+        });
+      });
+    }
+
+    function computeFormPreviewStats() {
+      const prof = getActiveProfile();
+      const weightKg = prof ? prof.weightKg : 55;
+      const dist = Number(document.getElementById('inputDistance').value);
+      const durSec = parseDurationToSeconds(document.getElementById('inputDuration').value);
+
+      document.getElementById('autoCalWeightLabel').textContent = `Est. Kalori (${weightKg} kg)`;
+      const paceBadge = document.getElementById('autoComputedPaceBadge');
+      const calBadge = document.getElementById('autoComputedCalBadge');
+
+      calBadge.textContent = dist > 0 ? `~${estimateCaloriesForWeight(dist, weightKg)} kcal` : '-- kcal';
+      paceBadge.textContent = dist > 0 && durSec && durSec > 0 ? formatPace(Math.round(durSec / dist)) : "--'--\"/km";
+    }
+
+    function resetSessionForm() {
+      document.getElementById('editSessionId').value = '';
+      document.getElementById('formModeBadge').textContent = 'SESI BARU';
+      document.getElementById('formTitle').textContent = 'Tambah Sesi Latihan';
+      document.getElementById('submitSessionBtn').textContent = 'Simpan Sesi Baru';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('formErrorMsg').classList.add('hidden');
+
+      document.getElementById('inputDate').value = '2026-11-30';
+      document.getElementById('inputTime').value = '05:15';
+      document.getElementById('inputLocation').value = '';
+      document.getElementById('inputDistance').value = '';
+      document.getElementById('inputDuration').value = '';
+      document.getElementById('inputCalories').value = '';
+      document.getElementById('inputFocus').value = 'Easy / Base';
+      document.getElementById('inputBodyStatus').value = 'Aman / Nyaman';
+      document.getElementById('inputNotes').value = '';
+
+      updateRpePillSelectorUI(6);
+      computeFormPreviewStats();
+      renderLocationQuickChips();
+    }
+
+    function startEditSession(sessionId) {
+      const sessions = getActiveSessions();
+      const target = sessions.find((s) => s.id === sessionId);
+      if (!target) return;
+
+      const [datePart, timePart] = target.datetime.split(' ');
+      document.getElementById('editSessionId').value = target.id;
+      document.getElementById('formModeBadge').textContent = 'MODE EDIT';
+      document.getElementById('formTitle').textContent = `Edit Sesi (${datePart || target.datetime})`;
+      document.getElementById('submitSessionBtn').textContent = 'Perbarui Sesi';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('formErrorMsg').classList.add('hidden');
+
+      document.getElementById('inputDate').value = datePart || '2026-11-30';
+      document.getElementById('inputTime').value = (timePart || '05:00').slice(0, 5);
+      document.getElementById('inputLocation').value = target.location;
+      document.getElementById('inputDistance').value = target.distanceKm;
+      document.getElementById('inputDuration').value = formatDurationHMS(target.durationSec);
+      document.getElementById('inputCalories').value = target.calories;
+      document.getElementById('inputFocus').value = target.focus || 'Easy / Base';
+      document.getElementById('inputBodyStatus').value = target.bodyStatus || 'Aman / Nyaman';
+      document.getElementById('inputNotes').value = target.notes || '';
+
+      updateRpePillSelectorUI(target.rpe || 6);
+      computeFormPreviewStats();
+      document.getElementById('sessionForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function deleteSessionById(sessionId) {
+      const prof = getActiveProfile();
+      if (!prof) return;
+      prof.sessions = (prof.sessions || []).filter((s) => s.id !== sessionId);
+      saveProfilesToStorage();
+      renderManagerView();
+      showToast('Sesi dihapus & skor READY TO EVENT diperbarui.');
+    }
+
+    function renderManagerView() {
+      const prof = getActiveProfile();
+      const sessions = getActiveSessions();
+      const weightKg = prof ? prof.weightKg : 55;
+
+      document.getElementById('managerProfileBadge').textContent =
+        `PENYIMPANAN LOKAL OTOMATIS • ${prof ? prof.name.toUpperCase() : 'PELARI'} (${weightKg} KG • ${prof ? prof.footProfile : ''})`;
+      document.getElementById('managerSessionCountBadge').textContent = `${sessions.length} sesi`;
+
+      computeFormPreviewStats();
+      renderLocationQuickChips();
+
+      const listEl = document.getElementById('managerSessionsList');
+      if (!sessions.length) {
+        listEl.innerHTML = `
+          <div class="p-6 rounded-xl border border-dashed border-[#E7E3DC] dark:border-stone-700 text-center text-xs sm:text-sm text-[#6B665F] dark:text-stone-400">
+            Belum ada sesi tersimpan di akun ini. Isi form di samping atau klik <strong>Reset Sesi</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = sessions
+        .map((s, idx) => {
+          const statusTone =
+            s.bodyStatus === 'Perlu Recovery'
+              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+              : s.bodyStatus === 'Sensitif Ringan'
+              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+              : 'bg-[#2D6A4F]/15 text-[#2D6A4F] dark:text-emerald-300';
+
+          return `
+            <div class="p-4 rounded-xl border border-[#E7E3DC] dark:border-stone-800 bg-[#FAF8F5]/70 dark:bg-stone-900/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-[#E05A2B]/15 text-[#E05A2B]">#${idx + 1}</span>
+                  <span class="font-mono-num text-xs sm:text-sm font-bold text-[#1C1917] dark:text-white">${s.datetime}</span>
+                  <span class="text-xs font-semibold text-[#6B665F] dark:text-stone-400">• ${s.location}</span>
+                </div>
+
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono-num text-stone-700 dark:text-stone-300">
+                  <span><strong>${s.distanceKm.toFixed(2)}</strong> km</span>
+                  <span><strong>${formatDurationHMS(s.durationSec)}</strong></span>
+                  <span class="text-[#E05A2B] font-bold">${formatPace(s.paceSecPerKm)}</span>
+                  <span><strong>${s.calories}</strong> kcal</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200/80 dark:bg-stone-800 text-[#1C1917] dark:text-stone-200">${s.focus}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-mono-num font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">RPE ${s.rpe}/10</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusTone}">${s.bodyStatus}</span>
+                </div>
+
+                ${s.notes ? `<p class="text-xs text-[#6B665F] dark:text-stone-400 leading-relaxed">${s.notes}</p>` : ''}
+              </div>
+
+              <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                <button
+                  type="button"
+                  data-edit-id="${s.id}"
+                  class="edit-session-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-200/80 hover:bg-stone-300 dark:bg-stone-800 dark:hover:bg-stone-700 text-[#1C1917] dark:text-white transition cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  data-delete-id="${s.id}"
+                  class="delete-session-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/30 transition cursor-pointer"
+                >
+                  Hapus
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      document.querySelectorAll('.edit-session-btn').forEach((btn) => {
+        btn.addEventListener('click', () => startEditSession(btn.getAttribute('data-edit-id')));
+      });
+      document.querySelectorAll('.delete-session-btn').forEach((btn) => {
+        btn.addEventListener('click', () => deleteSessionById(btn.getAttribute('data-delete-id')));
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 9. EKSPOR / IMPOR JSON & PAKET PWA (manifest.json + service-worker.js)
+     * =========================================================================
+     */
+    const MANIFEST_OBJECT = {
+      name: 'PACELAB // KALCER RUN',
+      short_name: 'KALCER RUN',
+      description: 'PWA analisis pace, ketahanan, dan kesiapan event (5K, 10K, 21.1K Half Marathon) berbasis profil lokal.',
+      start_url: './index.html',
+      display: 'standalone',
+      background_color: '#1C1917',
+      theme_color: '#E05A2B',
+      orientation: 'portrait-primary',
+      icons: [
+        {
+          src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 192 192%22%3E%3Crect width=%22192%22 height=%22192%22 rx=%2240%22 fill=%22%231C1917%22/%3E%3Ctext x=%2296%22 y=%22114%22 text-anchor=%22middle%22 fill=%22%23E05A2B%22 font-family=%22sans-serif%22 font-weight=%22bold%22 font-size=%2268%22%3EPL%3C/text%3E%3C/svg%3E',
+          sizes: '192x192',
+          type: 'image/svg+xml',
+          purpose: 'any maskable',
+        },
+      ],
+    };
+
+    const SERVICE_WORKER_CODE = `const CACHE_NAME = 'pacelab-kalcer-run-v1';
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './manifest.json'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      return (
+        cached ||
+        fetch(event.request)
+          .then((response) => {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            return response;
+          })
+          .catch(() => caches.match('./index.html'))
+      );
+    })
+  );
+});
+`;
+
+    function triggerTextFileDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function copyTextUsingFallback(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} berhasil disalin ke clipboard.`);
+      } catch (err) {
+        showToast(`Gagal menyalin ${label}.`, true);
+      }
+      ta.remove();
+    }
+
+    function exportActiveProfileJson() {
+      const prof = getActiveProfile();
+      if (!prof) return;
+      const payload = {
+        app: 'PACELAB // KALCER RUN',
+        profile: {
+          name: prof.name,
+          weightKg: prof.weightKg,
+          footProfile: prof.footProfile,
+          footNotes: prof.footNotes,
+        },
+        exportedAt: new Date().toISOString(),
+        sessions: prof.sessions || [],
+      };
+      triggerTextFileDownload(
+        `pacelab-${prof.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify(payload, null, 2),
+        'application/json'
+      );
+      showToast(`Data sesi ${prof.name} diekspor ke JSON.`);
+    }
+
+    function importSessionsJsonFile(file) {
+      if (!file) return;
+      const prof = getActiveProfile();
+      if (!prof) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(String(event.target?.result || ''));
+          const rawList = Array.isArray(parsed) ? parsed : parsed?.sessions;
+          if (!Array.isArray(rawList) || rawList.length === 0) {
+            showToast('Format JSON tidak valid atau kosong.', true);
+            return;
+          }
+
+          const sanitized = rawList
+            .map((item, idx) => normalizeSessionRecord(item, idx, prof.weightKg))
+            .filter(Boolean);
+
+          if (sanitized.length === 0) {
+            showToast('Tidak ada sesi valid pada berkas JSON.', true);
+            return;
+          }
+
+          prof.sessions = sortSessionsChronologically(sanitized);
+          saveProfilesToStorage();
+          renderManagerView();
+          showToast(`Berhasil mengimpor ${sanitized.length} sesi ke akun ${prof.name}.`);
+        } catch (err) {
+          showToast('Gagal membaca berkas JSON.', true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * =========================================================================
+     * 10. EVENT BINDING & INISIALISASI
+     * =========================================================================
+     */
+    function bindAllEvents() {
+      // Navigasi 4 View
+      document.querySelectorAll('.nav-pill').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveView(btn.getAttribute('data-view')));
+      });
+
+      document.getElementById('navBrandBtn').addEventListener('click', () => {
+        setActiveView(getActiveProfile() ? 'COVER_2' : 'COVER_1');
+      });
+
+      document.getElementById('navSwitchAccountBtn').addEventListener('click', () => setActiveView('COVER_1'));
+      document.getElementById('managerSwitchProfileBtn').addEventListener('click', () => setActiveView('COVER_1'));
+      document.getElementById('cover2ToAnalyticsBtn').addEventListener('click', () => setActiveView('ANALYTICS'));
+      document.getElementById('cover2ToAnalyticsDetailBtn').addEventListener('click', () => setActiveView('ANALYTICS'));
+      document.getElementById('cover2ToManagerBtn').addEventListener('click', () => setActiveView('MANAGER'));
+
+      const verdictBox2 = document.getElementById('cover2StrengthSpeedVerdict');
+      verdictBox2.addEventListener('click', () => setActiveView('ANALYTICS'));
+      verdictBox2.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setActiveView('ANALYTICS');
+        }
+      });
+
+      // Sampul 1: Trigger Login & Register Drawer
+      document.getElementById('openLoginCardBtn').addEventListener('click', () => openAuthDrawer('LOGIN'));
+      document.getElementById('openRegisterCardBtn').addEventListener('click', () => openAuthDrawer('REGISTER'));
+      document.getElementById('closeAuthCardBtn').addEventListener('click', closeAuthDrawer);
+      document.getElementById('tabLoginBtn').addEventListener('click', () => switchAuthTab('LOGIN'));
+      document.getElementById('tabRegisterBtn').addEventListener('click', () => switchAuthTab('REGISTER'));
+
+      // Form Login by Name
+      document.getElementById('quickNameLoginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('loginErrorMsg');
+        errEl.classList.add('hidden');
+        const query = document.getElementById('loginNameInput').value.trim().toLowerCase();
+        if (!query) {
+          errEl.textContent = 'Ketik nama akun atau pilih dari daftar di bawah.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const matched = appState.profiles.find((p) => p.name.toLowerCase().includes(query));
+        if (!matched) {
+          errEl.textContent = 'Akun tidak ditemukan. Silakan daftar pada tab Register.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('loginNameInput').value = '';
+        loginToProfile(matched.id, true);
+      });
+
+      // Form Daftar Akun Baru (Register)
+      document.getElementById('registerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('registerErrorMsg');
+        errEl.classList.add('hidden');
+
+        const nameVal = document.getElementById('regName').value.trim();
+        const weightVal = Number(document.getElementById('regWeight').value);
+        const footVal = document.getElementById('regFootProfile').value;
+        const targetFocusVal = document.getElementById('regTargetFocus').value;
+        const seedSample = document.getElementById('regSeedSample').checked;
+
+        if (!nameVal) {
+          errEl.textContent = 'Nama wajib diisi.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!(weightVal >= 30 && weightVal <= 180)) {
+          errEl.textContent = 'Berat badan harus antara 30–180 kg.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const newId = `profile-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const starterSessions = seedSample
+          ? [
+              {
+                id: `s-${Date.now()}-1`,
+                datetime: '2026-11-24 05:30',
+                location: 'Rute Pagi Santai',
+                distanceKm: 3.2,
+                durationSec: 1344,
+                paceSecPerKm: 420,
+                calories: estimateCaloriesForWeight(3.2, weightVal),
+                focus: 'Easy / Base',
+                rpe: 5,
+                bodyStatus: 'Aman / Nyaman',
+                notes: 'Sesi pembuka santai, ritme nyaman',
+              },
+              {
+                id: `s-${Date.now()}-2`,
+                datetime: '2026-11-27 05:20',
+                location: 'Loop Pagi Kota',
+                distanceKm: 5.0,
+                durationSec: 2050,
+                paceSecPerKm: 410,
+                calories: estimateCaloriesForWeight(5.0, weightVal),
+                focus: 'Steady / Base',
+                rpe: 6,
+                bodyStatus: 'Aman / Nyaman',
+                notes: 'Latihan 5K ritme stabil',
+              },
+            ]
+          : [];
+
+        const newProfile = {
+          id: newId,
+          name: nameVal,
+          weightKg: Number(weightVal.toFixed(1)),
+          footProfile: footVal,
+          footNotes: targetFocusVal ? `Target: ${targetFocusVal}` : '',
+          createdAt: new Date().toISOString().slice(0, 10),
+          sessions: starterSessions,
+        };
+
+        appState.profiles.push(newProfile);
+        appState.activeProfileId = newId;
+        saveProfilesToStorage();
+
+        document.getElementById('registerForm').reset();
+        document.getElementById('regSeedSample').checked = true;
+        closeAuthDrawer();
+        showToast(`Akun ${nameVal} dibuat!`);
+        setActiveView('COVER_2');
+      });
+
+      // Toggle Tema (sinkron antara Navbar utama & Sampul Utama)
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const cover1ThemeToggleBtn = document.getElementById('cover1ThemeToggleBtn');
+      const syncThemeIcons = (isDark) => {
+        const iconChar = isDark ? '☀️' : '🌙';
+        document.getElementById('themeIcon').textContent = iconChar;
+        const c1Icon = document.getElementById('cover1ThemeIcon');
+        if (c1Icon) c1Icon.textContent = iconChar;
+      };
+      const handleThemeToggle = () => {
+        const isDarkNow = document.documentElement.classList.toggle('dark');
+        syncThemeIcons(isDarkNow);
+        if (appState.activeView === 'ANALYTICS') {
+          renderCharts(getFilteredSessions());
+        }
+      };
+      themeToggleBtn.addEventListener('click', handleThemeToggle);
+      cover1ThemeToggleBtn.addEventListener('click', handleThemeToggle);
+
+      // Event Simulator Controls
+      document.getElementById('simPaceSlider').addEventListener('input', renderEventSimulator);
+      document.getElementById('simFadeSlider').addEventListener('input', renderEventSimulator);
+
+      document.querySelectorAll('.sim-dist-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.simDistanceKm = Number(btn.getAttribute('data-sim-dist')) || 10;
+          document.querySelectorAll('.sim-dist-btn').forEach((b) => {
+            const active = Number(b.getAttribute('data-sim-dist')) === appState.simDistanceKm;
+            b.className = active
+              ? 'sim-dist-btn px-3 py-1.5 rounded-lg text-xs font-mono-num font-bold transition cursor-pointer bg-[#E05A2B] text-white'
+              : 'sim-dist-btn px-3 py-1.5 rounded-lg text-xs font-mono-num font-bold transition cursor-pointer text-stone-700 dark:text-stone-300';
+          });
+          renderEventSimulator();
+        });
+      });
+
+      document.getElementById('syncSliderBestPaceBtn').addEventListener('click', () => {
+        const all = getActiveSessions();
+        const runs3Plus = all.filter((s) => s.distanceKm >= 3);
+        const bestPace = runs3Plus.length
+          ? runs3Plus.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity)
+          : all.length
+          ? all.reduce((m, s) => (s.paceSecPerKm < m ? s.paceSecPerKm : m), Infinity)
+          : 405;
+        const slider = document.getElementById('simPaceSlider');
+        slider.value = Math.min(Number(slider.max), Math.max(Number(slider.min), Math.round(bestPace)));
+        renderEventSimulator();
+      });
+
+      // Form Sesi Live Preview & Submit
+      ['inputDistance', 'inputDuration'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', computeFormPreviewStats);
+      });
+
+      document.getElementById('cancelEditBtn').addEventListener('click', resetSessionForm);
+
+      document.getElementById('sessionForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const prof = getActiveProfile();
+        if (!prof) return;
+
+        const errEl = document.getElementById('formErrorMsg');
+        errEl.classList.add('hidden');
+
+        const editId = document.getElementById('editSessionId').value.trim();
+        const dateVal = document.getElementById('inputDate').value.trim();
+        const timeVal = document.getElementById('inputTime').value.trim() || '05:00';
+        const locationVal = document.getElementById('inputLocation').value.trim();
+        const distanceVal = Number(document.getElementById('inputDistance').value);
+        const durationRaw = document.getElementById('inputDuration').value.trim();
+        const durationSec = parseDurationToSeconds(durationRaw);
+        const caloriesRaw = document.getElementById('inputCalories').value.trim();
+        const focusVal = document.getElementById('inputFocus').value;
+        const bodyStatusVal = document.getElementById('inputBodyStatus').value;
+        const rpeVal = Number(document.getElementById('inputRpe').value) || 6;
+        const notesVal = document.getElementById('inputNotes').value.trim();
+
+        if (!dateVal || !locationVal) {
+          errEl.textContent = 'Tanggal dan Rute/Lokasi wajib diisi.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!(distanceVal > 0)) {
+          errEl.textContent = 'Jarak (km) harus lebih besar dari 0.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!durationSec || durationSec <= 0) {
+          errEl.textContent = 'Format durasi harus valid (contoh: 35:00 atau 00:35:00).';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const finalCalories =
+          caloriesRaw !== '' && Number(caloriesRaw) > 0
+            ? Math.round(Number(caloriesRaw))
+            : estimateCaloriesForWeight(distanceVal, prof.weightKg);
+        const finalPaceSec = Math.round(durationSec / distanceVal);
+        const combinedDatetime = `${dateVal} ${timeVal.slice(0, 5)}`;
+
+        if (editId) {
+          prof.sessions = (prof.sessions || []).map((item) =>
+            item.id === editId
+              ? {
+                  ...item,
+                  datetime: combinedDatetime,
+                  location: locationVal,
+                  distanceKm: Number(distanceVal.toFixed(2)),
+                  durationSec: Math.round(durationSec),
+                  paceSecPerKm: finalPaceSec,
+                  calories: finalCalories,
+                  focus: focusVal,
+                  rpe: rpeVal,
+                  bodyStatus: bodyStatusVal,
+                  notes: notesVal,
+                }
+              : item
+          );
+          saveProfilesToStorage();
+          resetSessionForm();
+          renderManagerView();
+          showToast('Sesi diperbarui & skor READY TO EVENT diperbarui.');
+        } else {
+          prof.sessions = prof.sessions || [];
+          prof.sessions.push({
+            id: `sess-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            datetime: combinedDatetime,
+            location: locationVal,
+            distanceKm: Number(distanceVal.toFixed(2)),
+            durationSec: Math.round(durationSec),
+            paceSecPerKm: finalPaceSec,
+            calories: finalCalories,
+            focus: focusVal,
+            rpe: rpeVal,
+            bodyStatus: bodyStatusVal,
+            notes: notesVal,
+          });
+          saveProfilesToStorage();
+          resetSessionForm();
+          renderManagerView();
+          showToast('Sesi baru tersimpan & READY TO EVENT terkalkulasi ulang.');
+        }
+      });
+
+      // Ekspor & Impor JSON
+      document.getElementById('exportJsonBtn').addEventListener('click', exportActiveProfileJson);
+      const importInput = document.getElementById('importJsonInput');
+      importInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) {
+          importSessionsJsonFile(file);
+          importInput.value = '';
+        }
+      });
+
+      // Modal Reset Sesi Akun Aktif
+      const resetModal = document.getElementById('resetConfirmModal');
+      document.getElementById('openResetModalBtn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        const prof = getActiveProfile();
+        if (prof) {
+          const isYefta = prof.id === 'profile-yefta';
+          const isRaka = prof.id === 'profile-raka';
+          prof.sessions = isYefta
+            ? JSON.parse(JSON.stringify(DEFAULT_SESSIONS_YEFTA))
+            : isRaka
+            ? JSON.parse(JSON.stringify(DEFAULT_SESSIONS_RAKA))
+            : [];
+          saveProfilesToStorage();
+          resetSessionForm();
+          renderManagerView();
+          showToast(`Sesi akun ${prof.name} direset ke setelan awal.`);
+        }
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+
+      // Modal PWA Kit (manifest.json & service-worker.js)
+      const manifestJsonText = JSON.stringify(MANIFEST_OBJECT, null, 2);
+      document.getElementById('manifestCodePreview').textContent = manifestJsonText;
+      document.getElementById('swCodePreview').textContent = SERVICE_WORKER_CODE;
+
+      const pwaModal = document.getElementById('pwaPackageModal');
+      const openPwaModal = () => {
+        pwaModal.classList.remove('hidden');
+        pwaModal.classList.add('flex');
+      };
+      document.getElementById('openPwaPackageBtn').addEventListener('click', openPwaModal);
+      document.getElementById('openPwaFromCover1Btn').addEventListener('click', openPwaModal);
+      document.getElementById('closePwaModalBtn').addEventListener('click', () => {
+        pwaModal.classList.add('hidden');
+        pwaModal.classList.remove('flex');
+      });
+
+      document.getElementById('downloadManifestBtn').addEventListener('click', () => {
+        triggerTextFileDownload('manifest.json', manifestJsonText, 'application/manifest+json');
+        showToast('manifest.json berhasil diunduh.');
+      });
+      document.getElementById('downloadSwBtn').addEventListener('click', () => {
+        triggerTextFileDownload('service-worker.js', SERVICE_WORKER_CODE, 'application/javascript');
+        showToast('service-worker.js berhasil diunduh.');
+      });
+      document.getElementById('copyManifestBtn').addEventListener('click', () => {
+        copyTextUsingFallback(manifestJsonText, 'manifest.json');
+      });
+      document.getElementById('copySwBtn').addEventListener('click', () => {
+        copyTextUsingFallback(SERVICE_WORKER_CODE, 'service-worker.js');
+      });
+
+      // Registrasi Service Worker bila dijalankan di konteks HTTP/HTTPS hosting
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {
+          // Lewati bila berkas service-worker.js belum ditempatkan di hosting
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProfilesFromStorage();
+      bindAllEvents();
+      resetSessionForm();
+
+      let savedView = 'COVER_1';
+      try {
+        const v = localStorage.getItem(ACTIVE_VIEW_KEY);
+        if (v === 'COVER_1' || v === 'COVER_2' || v === 'ANALYTICS' || v === 'MANAGER') {
+          savedView = v;
+        }
+      } catch (e) {
+        savedView = 'COVER_1';
+      }
+
+      setActiveView(savedView);
+    });
+  </script>
+</body>
+</html>
